@@ -1,3 +1,4 @@
 GET /standards/all
 GET /standards/{standardId}/subjects
 GET /subjects/{subjectId}/chapters
+GET /chapters/{chapterId}/quizzes
