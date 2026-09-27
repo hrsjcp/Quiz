@@ -72,8 +72,7 @@ class QuizDetailsPage extends StatelessWidget {
             ],
           ),
           content: Text(
-            'Are you ready to start "$quizTitle"?\n\n'
-            'You will have $duration minutes to answer $questions questions.',
+            'Are you ready to start "$quizTitle"?',
             style: const TextStyle(
               fontSize: 14,
               height: 1.5,
@@ -94,7 +93,7 @@ class QuizDetailsPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
+                  horizontal: 15,
                   vertical: 12,
                 ),
               ),
@@ -103,8 +102,6 @@ class QuizDetailsPage extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-
-            const SizedBox(width: 8),
 
             // YES, START
             ElevatedButton(
@@ -131,7 +128,7 @@ class QuizDetailsPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
+                  horizontal: 15,
                   vertical: 12,
                 ),
               ),
