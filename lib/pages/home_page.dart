@@ -4,6 +4,7 @@ import '../widgets/new_feature_card.dart';
 import 'standards.dart';
 import 'newly_launched.dart';
 import 'subjects.dart';
+import 'quiz_details.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -101,24 +102,71 @@ class HomePage extends StatelessWidget {
   // Later this can come from your API.
   final List<Map<String, dynamic>> newContent = const [
     {
+      'id': 1,
       'title': 'Science Mega Quiz',
       'subtitle': 'Test your Science knowledge',
-      'questions': '30 Questions',
-      'duration': '20 Minutes',
+      'description':
+          'Test your knowledge of Science with this comprehensive quiz.',
+
+      'questions': 30,
+      'duration': 20,
+      'difficulty': 'Hard',
+
+      'chapterId': 5,
+      'chapterName': 'Human Body',
+
+      'subjectId': 2,
+      'subjectName': 'Science',
+
+      'standardId': 6,
+      'standardName': 'Std 6',
+
       'icon': Icons.science_outlined,
     },
+
     {
+      'id': 2,
       'title': 'Mathematics Challenge',
       'subtitle': 'Challenge yourself with Mathematics',
-      'questions': '25 Questions',
-      'duration': '25 Minutes',
+      'description':
+          'Test your mathematical skills with this challenging quiz.',
+
+      'questions': 25,
+      'duration': 25,
+      'difficulty': 'Medium',
+
+      'chapterId': 8,
+      'chapterName': 'Algebra',
+
+      'subjectId': 3,
+      'subjectName': 'Mathematics',
+
+      'standardId': 7,
+      'standardName': 'Std 7',
+
       'icon': Icons.calculate_outlined,
     },
+
     {
+      'id': 3,
       'title': 'General Knowledge',
       'subtitle': 'How much do you know?',
-      'questions': '40 Questions',
-      'duration': '30 Minutes',
+      'description':
+          'Test your general knowledge across various interesting topics.',
+
+      'questions': 40,
+      'duration': 30,
+      'difficulty': 'Easy',
+
+      'chapterId': 12,
+      'chapterName': 'General Knowledge',
+
+      'subjectId': 4,
+      'subjectName': 'General Knowledge',
+
+      'standardId': 8,
+      'standardName': 'Std 8',
+
       'icon': Icons.public_outlined,
     },
   ];
@@ -322,12 +370,25 @@ class HomePage extends StatelessWidget {
                       content: content,
 
                       onTap: () {
-                        final quizId = content['id'];
-
-                        debugPrint('Selected Quiz: $quizId');
-
-                        // Later:
-                        // Navigate to Quiz Details Page.
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => QuizDetailsPage(
+                              quizId: content['id'],
+                              quizTitle: content['title'],
+                              description: content['description'],
+                              questions: content['questions'],
+                              duration: content['duration'],
+                              difficulty: content['difficulty'],
+                              chapterId: content['chapterId'],
+                              chapterName: content['chapterName'],
+                              subjectId: content['subjectId'],
+                              subjectName: content['subjectName'],
+                              standardId: content['standardId'],
+                              standardName: content['standardName'],
+                            ),
+                          ),
+                        );
                       },
                     );
                   },

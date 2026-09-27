@@ -67,23 +67,51 @@ class NewFeatureCard extends StatelessWidget {
                   ),
                 ),
 
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8E5FF),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'NEW',
-                    style: TextStyle(
-                      color: Color(0xFF5B4BDB),
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // DIFFICULTY BADGE
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _getDifficultyBackgroundColor(
+                          content['difficulty'],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        content['difficulty'],
+                        style: TextStyle(
+                          color: _getDifficultyColor(content['difficulty']),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 2),
+                    // NEW BADGE
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8E5FF),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'New',
+                        style: TextStyle(
+                          color: Color(0xFF5B4BDB),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -132,15 +160,15 @@ class NewFeatureCard extends StatelessWidget {
                 const SizedBox(width: 5),
 
                 Text(
-                    content['questions'],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF555555),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  '${content['questions']} Questions',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF555555),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
+                ),
 
                 const SizedBox(width: 12),
 
@@ -149,15 +177,15 @@ class NewFeatureCard extends StatelessWidget {
                 const SizedBox(width: 5),
 
                 Text(
-                    content['duration'],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF555555),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  '${content['duration']} Minutes',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF555555),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
+                ),
 
                 const Spacer(),
 
@@ -176,5 +204,37 @@ class NewFeatureCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Color _getDifficultyColor(String difficulty) {
+  switch (difficulty) {
+    case 'Easy':
+      return const Color(0xFF2E7D32);
+
+    case 'Medium':
+      return const Color(0xFFE65100);
+
+    case 'Hard':
+      return const Color(0xFFC62828);
+
+    default:
+      return const Color(0xFF5B4BDB);
+  }
+}
+
+Color _getDifficultyBackgroundColor(String difficulty) {
+  switch (difficulty) {
+    case 'Easy':
+      return const Color(0xFFE8F5E9);
+
+    case 'Medium':
+      return const Color(0xFFFFF3E0);
+
+    case 'Hard':
+      return const Color(0xFFFFEBEE);
+
+    default:
+      return const Color(0xFFE8E5FF);
   }
 }
