@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-class NewFeature extends StatelessWidget {
+class NewFeatureCard extends StatelessWidget {
   final Map<String, dynamic> content;
   final VoidCallback onTap;
 
-  const NewFeature({super.key, required this.content, required this.onTap});
+  const NewFeatureCard({super.key, required this.content, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
