@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'started_quiz.dart';
 
 class QuizDetailsPage extends StatelessWidget {
   final int quizId;
@@ -47,6 +48,102 @@ class QuizDetailsPage extends StatelessWidget {
       default:
         return const Color(0xFF4B3DB8);
     }
+  }
+
+  void _showStartQuizConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.quiz_outlined, color: Color(0xFF5B4BDB), size: 28),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Start Quiz?',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Are you ready to start "$quizTitle"?\n\n'
+            'You will have $duration minutes to answer $questions questions.',
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.5,
+              color: Colors.black87,
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            // CANCEL
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF5B4BDB),
+                side: const BorderSide(color: Color(0xFF5B4BDB)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            // YES, START
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => StartedQuizPage(
+                      quizId: quizId,
+                      quizTitle: quizTitle,
+                      questions: questions,
+                      duration: duration,
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF5B4BDB),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text(
+                'Yes, Start',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -224,7 +321,6 @@ class QuizDetailsPage extends StatelessWidget {
                     // ),
 
                     // const SizedBox(height: 12),
-
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
@@ -363,22 +459,11 @@ class QuizDetailsPage extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () {
                     debugPrint('Starting Quiz: $quizId');
-
                     debugPrint('Standard: $standardId');
-
                     debugPrint('Subject: $subjectId');
-
                     debugPrint('Chapter: $chapterId');
 
-                    // Later:
-                    // Navigator.push(
-                    //   context,
-                    //   MaterialPageRoute(
-                    //     builder: (context) => QuizPage(
-                    //       quizId: quizId,
-                    //     ),
-                    //   ),
-                    // );
+                    _showStartQuizConfirmation(context);
                   },
 
                   style: ElevatedButton.styleFrom(
