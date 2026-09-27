@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'started_quiz.dart';
 
-class QuizDetailsPage extends StatelessWidget {
+class QuizDetailsPage extends StatefulWidget {
   final int quizId;
   final String quizTitle;
   final String description;
@@ -34,8 +34,15 @@ class QuizDetailsPage extends StatelessWidget {
     required this.standardName,
   });
 
+  @override
+  State<QuizDetailsPage> createState() => _QuizDetailsPageState();
+}
+
+class _QuizDetailsPageState extends State<QuizDetailsPage> {
+  bool _instructionsRead = false;
+
   Color _getDifficultyColor() {
-    switch (difficulty) {
+    switch (widget.difficulty) {
       case 'Easy':
         return const Color(0xFF2E7D32);
 
@@ -72,7 +79,7 @@ class QuizDetailsPage extends StatelessWidget {
             ],
           ),
           content: Text(
-            'Are you ready to start "$quizTitle"?',
+            'Are you ready to start "${widget.quizTitle}"?',
             style: const TextStyle(
               fontSize: 14,
               height: 1.5,
@@ -112,10 +119,10 @@ class QuizDetailsPage extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (context) => StartedQuizPage(
-                      quizId: quizId,
-                      quizTitle: quizTitle,
-                      questions: questions,
-                      duration: duration,
+                      quizId: widget.quizId,
+                      quizTitle: widget.quizTitle,
+                      questions: widget.questions,
+                      duration: widget.duration,
                     ),
                   ),
                 );
@@ -154,7 +161,6 @@ class QuizDetailsPage extends StatelessWidget {
         backgroundColor: const Color(0xFFF7F7FB),
         elevation: 0,
         scrolledUnderElevation: 0,
-
         title: const Text(
           'Quiz Details',
           style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
@@ -176,7 +182,6 @@ class QuizDetailsPage extends StatelessWidget {
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(22),
-
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
@@ -184,7 +189,6 @@ class QuizDetailsPage extends StatelessWidget {
                           colors: [Color(0xFF5B4BDB), Color(0xFF7B6CE0)],
                         ),
                         borderRadius: BorderRadius.circular(22),
-
                         boxShadow: [
                           BoxShadow(
                             color: const Color(
@@ -195,7 +199,6 @@ class QuizDetailsPage extends StatelessWidget {
                           ),
                         ],
                       ),
-
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -203,12 +206,10 @@ class QuizDetailsPage extends StatelessWidget {
                           Container(
                             width: 58,
                             height: 58,
-
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.18),
                               shape: BoxShape.circle,
                             ),
-
                             child: const Icon(
                               Icons.quiz_outlined,
                               color: Colors.white,
@@ -219,7 +220,7 @@ class QuizDetailsPage extends StatelessWidget {
                           const SizedBox(height: 18),
 
                           Text(
-                            quizTitle,
+                            widget.quizTitle,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 21,
@@ -231,7 +232,7 @@ class QuizDetailsPage extends StatelessWidget {
                           const SizedBox(height: 8),
 
                           Text(
-                            description,
+                            widget.description,
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.85),
                               fontSize: 13,
@@ -263,7 +264,7 @@ class QuizDetailsPage extends StatelessWidget {
                           child: _InfoCard(
                             icon: Icons.help_outline_rounded,
                             title: 'Questions',
-                            value: '$questions',
+                            value: '${widget.questions}',
                           ),
                         ),
 
@@ -273,7 +274,7 @@ class QuizDetailsPage extends StatelessWidget {
                           child: _InfoCard(
                             icon: Icons.timer_outlined,
                             title: 'Duration',
-                            value: '$duration Min',
+                            value: '${widget.duration} Min',
                           ),
                         ),
                       ],
@@ -287,7 +288,7 @@ class QuizDetailsPage extends StatelessWidget {
                           child: _InfoCard(
                             icon: Icons.bar_chart_rounded,
                             title: 'Difficulty',
-                            value: difficulty,
+                            value: widget.difficulty,
                             valueColor: difficultyColor,
                           ),
                         ),
@@ -309,27 +310,15 @@ class QuizDetailsPage extends StatelessWidget {
                     // ==================================================
                     // QUIZ PATH
                     // ==================================================
-                    // const Text(
-                    //   'Quiz Information',
-                    //   style: TextStyle(
-                    //     fontSize: 18,
-                    //     fontWeight: FontWeight.bold,
-                    //   ),
-                    // ),
-
-                    // const SizedBox(height: 12),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
-
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-
                         border: Border.all(
                           color: Colors.grey.withValues(alpha: 0.08),
                         ),
-
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.04),
@@ -338,13 +327,12 @@ class QuizDetailsPage extends StatelessWidget {
                           ),
                         ],
                       ),
-
                       child: Column(
                         children: [
                           _PathRow(
                             icon: Icons.school_outlined,
                             title: 'Standard',
-                            value: standardName,
+                            value: widget.standardName,
                           ),
 
                           const Divider(height: 24),
@@ -352,7 +340,7 @@ class QuizDetailsPage extends StatelessWidget {
                           _PathRow(
                             icon: Icons.menu_book_outlined,
                             title: 'Subject',
-                            value: subjectName,
+                            value: widget.subjectName,
                           ),
 
                           const Divider(height: 24),
@@ -360,7 +348,7 @@ class QuizDetailsPage extends StatelessWidget {
                           _PathRow(
                             icon: Icons.book_outlined,
                             title: 'Chapter',
-                            value: chapterName,
+                            value: widget.chapterName,
                           ),
                         ],
                       ),
@@ -384,19 +372,15 @@ class QuizDetailsPage extends StatelessWidget {
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
-
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-
                         border: Border.all(
                           color: Colors.grey.withValues(alpha: 0.08),
                         ),
                       ),
-
                       child: const Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-
                         children: [
                           _InstructionItem(
                             text:
@@ -432,14 +416,12 @@ class QuizDetailsPage extends StatelessWidget {
             ),
 
             // ========================================================
-            // START QUIZ BUTTON
+            // INSTRUCTION CHECKBOX + START QUIZ BUTTON
             // ========================================================
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               decoration: BoxDecoration(
                 color: const Color(0xFFF7F7FB),
-
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.06),
@@ -448,50 +430,105 @@ class QuizDetailsPage extends StatelessWidget {
                   ),
                 ],
               ),
+              child: Column(
+                children: [
+                  // ==================================================
+                  // READ INSTRUCTIONS CHECKBOX
+                  // ==================================================
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _instructionsRead = !_instructionsRead;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: _instructionsRead,
+                            activeColor: const Color(0xFF5B4BDB),
+                            checkColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            onChanged: (value) {
+                              setState(() {
+                                _instructionsRead = value ?? false;
+                              });
+                            },
+                          ),
 
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
+                          const SizedBox(width: 4),
 
-                child: ElevatedButton(
-                  onPressed: () {
-                    debugPrint('Starting Quiz: $quizId');
-                    debugPrint('Standard: $standardId');
-                    debugPrint('Subject: $subjectId');
-                    debugPrint('Chapter: $chapterId');
-
-                    _showStartQuizConfirmation(context);
-                  },
-
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF5B4BDB),
-                    foregroundColor: Colors.white,
-
-                    elevation: 0,
-
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                          const Expanded(
+                            child: Text(
+                              'I have read all the instructions',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF333333),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  const SizedBox(height: 6),
 
-                    children: [
-                      Icon(Icons.play_arrow_rounded, size: 24),
+                  // ==================================================
+                  // START QUIZ BUTTON
+                  // ==================================================
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _instructionsRead
+                          ? () {
+                              debugPrint('Starting Quiz: ${widget.quizId}');
+                              debugPrint('Standard: ${widget.standardId}');
+                              debugPrint('Subject: ${widget.subjectId}');
+                              debugPrint('Chapter: ${widget.chapterId}');
 
-                      SizedBox(width: 8),
-
-                      Text(
-                        'Start Quiz',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                              _showStartQuizConfirmation(context);
+                            }
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF5B4BDB),
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: const Color(0xFFD5D5DC),
+                        disabledForegroundColor: const Color(0xFF8A8A92),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                    ],
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.play_arrow_rounded, size: 24),
+
+                          SizedBox(width: 8),
+
+                          Text(
+                            'Start Quiz',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],
@@ -522,13 +559,10 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
-
         border: Border.all(color: Colors.grey.withValues(alpha: 0.08)),
-
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -537,7 +571,6 @@ class _InfoCard extends StatelessWidget {
           ),
         ],
       ),
-
       child: Row(
         children: [
           // --------------------------------------------------
@@ -546,12 +579,10 @@ class _InfoCard extends StatelessWidget {
           Container(
             width: 42,
             height: 42,
-
             decoration: const BoxDecoration(
               color: Color(0xFFE8E5FF),
               shape: BoxShape.circle,
             ),
-
             child: Icon(icon, size: 21, color: const Color(0xFF4B3DB8)),
           ),
 
@@ -615,12 +646,10 @@ class _PathRow extends StatelessWidget {
         Container(
           width: 42,
           height: 42,
-
           decoration: const BoxDecoration(
             color: Color(0xFFE8E5FF),
             shape: BoxShape.circle,
           ),
-
           child: Icon(icon, size: 21, color: const Color(0xFF4B3DB8)),
         ),
 
@@ -667,10 +696,8 @@ class _InstructionItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 3),

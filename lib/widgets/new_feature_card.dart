@@ -14,49 +14,57 @@ class NewFeatureCard extends StatelessWidget {
 
       child: Container(
         width: 330,
+        height: 170, // <-- Add fixed height
+
         padding: const EdgeInsets.all(18),
 
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-
-            colors: [Color(0xFF5B4BDB), Color(0xFF7B6CE0)],
-          ),
+          color: Colors.white,
 
           borderRadius: BorderRadius.circular(20),
 
+          border: Border.all(
+            color: Colors.grey.withValues(alpha: 0.10),
+            width: 1,
+          ),
+
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF5B4BDB).withValues(alpha: 0.22),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 15,
+              spreadRadius: 0,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 3,
+              spreadRadius: 0,
+              offset: const Offset(0, 1),
             ),
           ],
         ),
 
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
             // ---------------------------------------------------------
             // TOP ROW
             // ---------------------------------------------------------
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
               children: [
                 Container(
                   width: 48,
                   height: 48,
-
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-
+                    color: const Color(0xFFE8E5FF),
                     borderRadius: BorderRadius.circular(14),
                   ),
-
-                  child: Icon(content['icon'], color: Colors.white, size: 27),
+                  child: Icon(
+                    content['icon'],
+                    color: const Color(0xFF5B4BDB),
+                    size: 27,
+                  ),
                 ),
 
                 Container(
@@ -64,17 +72,14 @@ class NewFeatureCard extends StatelessWidget {
                     horizontal: 10,
                     vertical: 5,
                   ),
-
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-
+                    color: const Color(0xFFE8E5FF),
                     borderRadius: BorderRadius.circular(20),
                   ),
-
                   child: const Text(
                     'NEW',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFF5B4BDB),
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -90,35 +95,28 @@ class NewFeatureCard extends StatelessWidget {
             // ---------------------------------------------------------
             Text(
               content['title'],
-
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 19,
+                color: Color(0xFF222222),
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
 
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
 
             // ---------------------------------------------------------
             // SUBTITLE
             // ---------------------------------------------------------
             Text(
               content['subtitle'],
-
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.85),
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
             // ---------------------------------------------------------
             // BOTTOM INFORMATION
@@ -127,38 +125,50 @@ class NewFeatureCard extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.help_outline_rounded,
-                  color: Colors.white70,
+                  color: Colors.grey,
                   size: 16,
                 ),
 
                 const SizedBox(width: 5),
 
                 Text(
-                  content['questions'],
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
+                    content['questions'],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF555555),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
 
-                const SizedBox(width: 15),
+                const SizedBox(width: 12),
 
-                const Icon(
-                  Icons.timer_outlined,
-                  color: Colors.white70,
-                  size: 16,
-                ),
+                const Icon(Icons.timer_outlined, color: Colors.grey, size: 16),
 
                 const SizedBox(width: 5),
 
                 Text(
-                  content['duration'],
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
+                    content['duration'],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF555555),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
 
                 const Spacer(),
 
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: Colors.white,
-                  size: 20,
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Color(0xFF5B4BDB),
+                    size: 18,
+                  ),
                 ),
               ],
             ),
