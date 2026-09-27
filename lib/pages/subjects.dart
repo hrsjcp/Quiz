@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'chapters.dart';
 import '../utils/app_utils.dart';
+import '../utils/api_constants.dart';
 
 class SubjectsPage extends StatefulWidget {
   final int standardId;
@@ -25,7 +26,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
   // API URL
   // ============================================================
 
-  static const String baseUrl = 'http://10.72.123.158:8080/quiz_api/api/v1';
+  static const String baseUrl = ApiConstants.baseUrl;
 
   List<Map<String, dynamic>> subjects = [];
 

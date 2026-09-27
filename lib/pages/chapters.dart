@@ -1,7 +1,12 @@
-import 'package:flutter/material.dart';
-import 'quizzes.dart';
+import 'dart:convert';
 
-class ChaptersPage extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'quizzes.dart';
+import '/../utils/api_constants.dart';
+
+class ChaptersPage extends StatefulWidget {
   final int subjectId;
   final String subjectName;
   final int standardId;
@@ -15,262 +20,116 @@ class ChaptersPage extends StatelessWidget {
     required this.standardName,
   });
 
+  @override
+  State<ChaptersPage> createState() => _ChaptersPageState();
+}
+
+class _ChaptersPageState extends State<ChaptersPage> {
   // ============================================================
-  // STATIC CHAPTER DATA
-  //
-  // Key = subjectId
-  //
-  // Later this will come from API/database using subjectId.
+  // API URL
   // ============================================================
 
-  static const Map<int, List<Map<String, dynamic>>> chaptersBySubject = {
-    // ==========================================================
-    // STD 1 - ENGLISH
-    // ==========================================================
-    101: [
-      {'id': 10101, 'chapterNo': 1, 'name': 'A Happy Day'},
-      {'id': 10102, 'chapterNo': 2, 'name': 'My Family'},
-      {'id': 10103, 'chapterNo': 3, 'name': 'My School'},
-      {'id': 10104, 'chapterNo': 4, 'name': 'Good Habits'},
-      {'id': 10105, 'chapterNo': 5, 'name': 'Fun with Friends'},
-    ],
+  static const String baseUrl = ApiConstants.baseUrl;
 
-    // ==========================================================
-    // STD 1 - MATHEMATICS
-    // ==========================================================
-    102: [
-      {'id': 10201, 'chapterNo': 1, 'name': 'Numbers'},
-      {'id': 10202, 'chapterNo': 2, 'name': 'Addition'},
-      {'id': 10203, 'chapterNo': 3, 'name': 'Subtraction'},
-      {'id': 10204, 'chapterNo': 4, 'name': 'Shapes and Patterns'},
-      {'id': 10205, 'chapterNo': 5, 'name': 'Measurement'},
-    ],
+  // ============================================================
+  // STATE
+  // ============================================================
 
-    // ==========================================================
-    // STD 1 - ENVIRONMENTAL STUDIES
-    // ==========================================================
-    103: [
-      {'id': 10301, 'chapterNo': 1, 'name': 'My Family'},
-      {'id': 10302, 'chapterNo': 2, 'name': 'My Body'},
-      {'id': 10303, 'chapterNo': 3, 'name': 'Plants Around Us'},
-      {'id': 10304, 'chapterNo': 4, 'name': 'Animals Around Us'},
-      {'id': 10305, 'chapterNo': 5, 'name': 'Our Home'},
-    ],
+  List<Map<String, dynamic>> chapters = [];
 
-    // ==========================================================
-    // STD 1 - GUJARATI
-    // ==========================================================
-    104: [
-      {'id': 10401, 'chapterNo': 1, 'name': 'સ્વર અને વ્યંજન'},
-      {'id': 10402, 'chapterNo': 2, 'name': 'મારા મિત્રો'},
-      {'id': 10403, 'chapterNo': 3, 'name': 'મારી શાળા'},
-      {'id': 10404, 'chapterNo': 4, 'name': 'સારો દિવસ'},
-    ],
+  bool isLoading = true;
+  String? errorMessage;
 
-    // ==========================================================
-    // STD 2 - ENGLISH
-    // ==========================================================
-    201: [
-      {'id': 20101, 'chapterNo': 1, 'name': 'My Family'},
-      {'id': 20102, 'chapterNo': 2, 'name': 'A Visit to the Park'},
-      {'id': 20103, 'chapterNo': 3, 'name': 'The Little Bird'},
-      {'id': 20104, 'chapterNo': 4, 'name': 'My Best Friend'},
-    ],
+  // ============================================================
+  // INIT
+  // ============================================================
 
-    // ==========================================================
-    // STD 2 - MATHEMATICS
-    // ==========================================================
-    202: [
-      {'id': 20201, 'chapterNo': 1, 'name': 'Numbers up to 100'},
-      {'id': 20202, 'chapterNo': 2, 'name': 'Addition and Subtraction'},
-      {'id': 20203, 'chapterNo': 3, 'name': 'Multiplication'},
-      {'id': 20204, 'chapterNo': 4, 'name': 'Division'},
-      {'id': 20205, 'chapterNo': 5, 'name': 'Shapes'},
-    ],
+  @override
+  void initState() {
+    super.initState();
+    fetchChapters();
+  }
 
-    // ==========================================================
-    // STD 3 - ENGLISH
-    // ==========================================================
-    301: [
-      {'id': 30101, 'chapterNo': 1, 'name': 'The Magic Garden'},
-      {'id': 30102, 'chapterNo': 2, 'name': 'Birds and Animals'},
-      {'id': 30103, 'chapterNo': 3, 'name': 'A Visit to the Zoo'},
-      {'id': 30104, 'chapterNo': 4, 'name': 'The Clever Fox'},
-    ],
+  // ============================================================
+  // FETCH CHAPTERS FROM API
+  // ============================================================
 
-    // ==========================================================
-    // STD 3 - MATHEMATICS
-    // ==========================================================
-    302: [
-      {'id': 30201, 'chapterNo': 1, 'name': 'Numbers'},
-      {'id': 30202, 'chapterNo': 2, 'name': 'Addition and Subtraction'},
-      {'id': 30203, 'chapterNo': 3, 'name': 'Multiplication'},
-      {'id': 30204, 'chapterNo': 4, 'name': 'Division'},
-      {'id': 30205, 'chapterNo': 5, 'name': 'Fractions'},
-    ],
+  Future<void> fetchChapters() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
 
-    // ==========================================================
-    // STD 3 - SCIENCE
-    // ==========================================================
-    303: [
-      {'id': 30301, 'chapterNo': 1, 'name': 'Living and Non-Living Things'},
-      {'id': 30302, 'chapterNo': 2, 'name': 'Plants'},
-      {'id': 30303, 'chapterNo': 3, 'name': 'Animals'},
-      {'id': 30304, 'chapterNo': 4, 'name': 'Our Environment'},
-    ],
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/chapters.php?subject_id=${widget.subjectId}',
+      );
 
-    // ==========================================================
-    // STD 3 - SOCIAL SCIENCE
-    // ==========================================================
-    304: [
-      {'id': 30401, 'chapterNo': 1, 'name': 'Our Neighbourhood'},
-      {'id': 30402, 'chapterNo': 2, 'name': 'Our Community'},
-      {'id': 30403, 'chapterNo': 3, 'name': 'India'},
-      {'id': 30404, 'chapterNo': 4, 'name': 'Our Festivals'},
-    ],
+      final response = await http.get(uri);
 
-    // ==========================================================
-    // STD 3 - GUJARATI
-    // ==========================================================
-    305: [
-      {'id': 30501, 'chapterNo': 1, 'name': 'મારો પરિવાર'},
-      {'id': 30502, 'chapterNo': 2, 'name': 'મારી શાળા'},
-      {'id': 30503, 'chapterNo': 3, 'name': 'પ્રકૃતિ'},
-      {'id': 30504, 'chapterNo': 4, 'name': 'મારા મિત્રો'},
-    ],
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Server returned status code ${response.statusCode}',
+        );
+      }
 
-    // ==========================================================
-    // STD 10 - ENGLISH
-    // ==========================================================
-    1001: [
-      {'id': 100101, 'chapterNo': 1, 'name': 'Reading and Comprehension'},
-      {'id': 100102, 'chapterNo': 2, 'name': 'Grammar'},
-      {'id': 100103, 'chapterNo': 3, 'name': 'Writing Skills'},
-      {'id': 100104, 'chapterNo': 4, 'name': 'Literature'},
-    ],
+      final Map<String, dynamic> responseData =
+          jsonDecode(response.body);
 
-    // ==========================================================
-    // STD 10 - MATHEMATICS
-    // ==========================================================
-    1002: [
-      {'id': 100201, 'chapterNo': 1, 'name': 'Real Numbers'},
-      {'id': 100202, 'chapterNo': 2, 'name': 'Polynomials'},
-      {'id': 100203, 'chapterNo': 3, 'name': 'Pair of Linear Equations'},
-      {'id': 100204, 'chapterNo': 4, 'name': 'Quadratic Equations'},
-      {'id': 100205, 'chapterNo': 5, 'name': 'Arithmetic Progressions'},
-    ],
+      // ========================================================
+      // CHECK API SUCCESS
+      // ========================================================
 
-    // ==========================================================
-    // STD 10 - SCIENCE
-    // ==========================================================
-    1003: [
-      {
-        'id': 100301,
-        'chapterNo': 1,
-        'name': 'Chemical Reactions and Equations',
-      },
-      {'id': 100302, 'chapterNo': 2, 'name': 'Acids, Bases and Salts'},
-      {'id': 100303, 'chapterNo': 3, 'name': 'Metals and Non-Metals'},
-      {'id': 100304, 'chapterNo': 4, 'name': 'Life Processes'},
-      {'id': 100305, 'chapterNo': 5, 'name': 'Light'},
-    ],
+      if (responseData['success'] != true) {
+        throw Exception(
+          responseData['message'] ?? 'Failed to load chapters.',
+        );
+      }
 
-    // ==========================================================
-    // STD 10 - SOCIAL SCIENCE
-    // ==========================================================
-    1004: [
-      {'id': 100401, 'chapterNo': 1, 'name': 'Resources and Development'},
-      {'id': 100402, 'chapterNo': 2, 'name': 'Forest and Wildlife'},
-      {'id': 100403, 'chapterNo': 3, 'name': 'Power Sharing'},
-      {'id': 100404, 'chapterNo': 4, 'name': 'Development'},
-    ],
+      // ========================================================
+      // GET DATA
+      // ========================================================
 
-    // ==========================================================
-    // STD 11 - PHYSICS
-    // ==========================================================
-    1101: [
-      {'id': 110101, 'chapterNo': 1, 'name': 'Physical World'},
-      {'id': 110102, 'chapterNo': 2, 'name': 'Units and Measurements'},
-      {'id': 110103, 'chapterNo': 3, 'name': 'Motion in a Straight Line'},
-      {'id': 110104, 'chapterNo': 4, 'name': 'Motion in a Plane'},
-    ],
+      final dynamic data = responseData['data'];
 
-    // ==========================================================
-    // STD 11 - CHEMISTRY
-    // ==========================================================
-    1102: [
-      {'id': 110201, 'chapterNo': 1, 'name': 'Basic Concepts of Chemistry'},
-      {'id': 110202, 'chapterNo': 2, 'name': 'Structure of Atom'},
-      {'id': 110203, 'chapterNo': 3, 'name': 'Classification of Elements'},
-      {'id': 110204, 'chapterNo': 4, 'name': 'Chemical Bonding'},
-    ],
+      if (data is! List) {
+        throw Exception('Invalid chapter data received from API.');
+      }
 
-    // ==========================================================
-    // STD 11 - MATHEMATICS
-    // ==========================================================
-    1103: [
-      {'id': 110301, 'chapterNo': 1, 'name': 'Sets'},
-      {'id': 110302, 'chapterNo': 2, 'name': 'Relations and Functions'},
-      {'id': 110303, 'chapterNo': 3, 'name': 'Trigonometric Functions'},
-      {'id': 110304, 'chapterNo': 4, 'name': 'Complex Numbers'},
-    ],
+      final List<Map<String, dynamic>> loadedChapters = [];
 
-    // ==========================================================
-    // STD 11 - BIOLOGY
-    // ==========================================================
-    1104: [
-      {'id': 110401, 'chapterNo': 1, 'name': 'The Living World'},
-      {'id': 110402, 'chapterNo': 2, 'name': 'Biological Classification'},
-      {'id': 110403, 'chapterNo': 3, 'name': 'Plant Kingdom'},
-      {'id': 110404, 'chapterNo': 4, 'name': 'Animal Kingdom'},
-    ],
+      for (final item in data) {
+        if (item is Map<String, dynamic>) {
+          loadedChapters.add(item);
+        }
+      }
 
-    // ==========================================================
-    // STD 12 - PHYSICS
-    // ==========================================================
-    1201: [
-      {'id': 120101, 'chapterNo': 1, 'name': 'Electric Charges and Fields'},
-      {'id': 120102, 'chapterNo': 2, 'name': 'Electrostatic Potential'},
-      {'id': 120103, 'chapterNo': 3, 'name': 'Current Electricity'},
-      {'id': 120104, 'chapterNo': 4, 'name': 'Moving Charges and Magnetism'},
-    ],
+      // ========================================================
+      // UPDATE UI
+      // ========================================================
 
-    // ==========================================================
-    // STD 12 - CHEMISTRY
-    // ==========================================================
-    1202: [
-      {'id': 120201, 'chapterNo': 1, 'name': 'Solutions'},
-      {'id': 120202, 'chapterNo': 2, 'name': 'Electrochemistry'},
-      {'id': 120203, 'chapterNo': 3, 'name': 'Chemical Kinetics'},
-      {'id': 120204, 'chapterNo': 4, 'name': 'Surface Chemistry'},
-    ],
+      if (!mounted) return;
 
-    // ==========================================================
-    // STD 12 - MATHEMATICS
-    // ==========================================================
-    1203: [
-      {'id': 120301, 'chapterNo': 1, 'name': 'Relations and Functions'},
-      {'id': 120302, 'chapterNo': 2, 'name': 'Inverse Trigonometric Functions'},
-      {'id': 120303, 'chapterNo': 3, 'name': 'Matrices'},
-      {'id': 120304, 'chapterNo': 4, 'name': 'Determinants'},
-    ],
+      setState(() {
+        chapters = loadedChapters;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
 
-    // ==========================================================
-    // STD 12 - BIOLOGY
-    // ==========================================================
-    1204: [
-      {'id': 120401, 'chapterNo': 1, 'name': 'Reproduction'},
-      {'id': 120402, 'chapterNo': 2, 'name': 'Genetics and Evolution'},
-      {'id': 120403, 'chapterNo': 3, 'name': 'Biology and Human Welfare'},
-      {'id': 120404, 'chapterNo': 4, 'name': 'Biotechnology'},
-    ],
-  };
+      setState(() {
+        isLoading = false;
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
-    // Get chapters according to selected subject.
-    final chapters = chaptersBySubject[subjectId] ?? [];
-
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FB),
 
@@ -280,54 +139,185 @@ class ChaptersPage extends StatelessWidget {
         scrolledUnderElevation: 0,
 
         title: Text(
-          subjectName,
-          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+          widget.subjectName,
+          style: const TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
 
       body: SafeArea(
-        child: chapters.isEmpty
-            ? const Center(
-                child: Text(
-                  'No chapters available.',
-                  style: TextStyle(fontSize: 15, color: Colors.grey),
-                ),
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+        child: _buildBody(),
+      ),
+    );
+  }
 
-                itemCount: chapters.length,
+  // ============================================================
+  // BODY
+  // ============================================================
 
-                separatorBuilder: (context, index) {
-                  return const SizedBox(height: 12);
-                },
+  Widget _buildBody() {
+    // ----------------------------------------------------------
+    // LOADING
+    // ----------------------------------------------------------
 
-                itemBuilder: (context, index) {
-                  final chapter = chapters[index];
+    if (isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF4B3DB8),
+        ),
+      );
+    }
 
-                  return _ChapterCard(
-                    chapter: chapter,
-                    onTap: () {
-                      final chapterId = chapter['id'];
-                      final chapterName = chapter['name'];
+    // ----------------------------------------------------------
+    // ERROR
+    // ----------------------------------------------------------
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => QuizzesPage(
-                            chapterId: chapterId,
-                            chapterName: chapterName,
-                            subjectId: subjectId,
-                            subjectName: subjectName,
-                            standardId: standardId,
-                            standardName: standardName,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color: Colors.redAccent,
               ),
+
+              const SizedBox(height: 16),
+
+              const Text(
+                'Unable to load chapters',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: fetchChapters,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4B3DB8),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ----------------------------------------------------------
+    // EMPTY
+    // ----------------------------------------------------------
+
+    if (chapters.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: fetchChapters,
+        color: const Color(0xFF4B3DB8),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 220),
+
+            Center(
+              child: Text(
+                'No chapters available.',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ----------------------------------------------------------
+    // CHAPTER LIST
+    // ----------------------------------------------------------
+
+    return RefreshIndicator(
+      onRefresh: fetchChapters,
+      color: const Color(0xFF4B3DB8),
+
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+
+        padding: const EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          30,
+        ),
+
+        itemCount: chapters.length,
+
+        separatorBuilder: (context, index) {
+          return const SizedBox(height: 12);
+        },
+
+        itemBuilder: (context, index) {
+          final chapter = chapters[index];
+
+          return _ChapterCard(
+            chapter: chapter,
+
+            onTap: () {
+              final int chapterId =
+                  int.tryParse(
+                        chapter['id'].toString(),
+                      ) ??
+                      0;
+
+              final String chapterName =
+                  chapter['name']?.toString() ?? '';
+
+              Navigator.push(
+                context,
+
+                MaterialPageRoute(
+                  builder: (context) => QuizzesPage(
+                    chapterId: chapterId,
+                    chapterName: chapterName,
+                    subjectId: widget.subjectId,
+                    subjectName: widget.subjectName,
+                    standardId: widget.standardId,
+                    standardName: widget.standardName,
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -341,10 +331,22 @@ class _ChapterCard extends StatelessWidget {
   final Map<String, dynamic> chapter;
   final VoidCallback onTap;
 
-  const _ChapterCard({required this.chapter, required this.onTap});
+  const _ChapterCard({
+    required this.chapter,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final int chapterNo =
+        int.tryParse(
+              chapter['chapter_no']?.toString() ?? '',
+            ) ??
+            0;
+
+    final String chapterName =
+        chapter['name']?.toString() ?? '';
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -356,11 +358,17 @@ class _ChapterCard extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
 
-          border: Border.all(color: Colors.grey.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: Colors.grey.withValues(
+              alpha: 0.08,
+            ),
+          ),
 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(
+                alpha: 0.05,
+              ),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -372,6 +380,7 @@ class _ChapterCard extends StatelessWidget {
             // --------------------------------------------------
             // CHAPTER NUMBER
             // --------------------------------------------------
+
             Container(
               width: 52,
               height: 52,
@@ -384,7 +393,8 @@ class _ChapterCard extends StatelessWidget {
               alignment: Alignment.center,
 
               child: Text(
-                '${chapter['chapterNo']}',
+                '$chapterNo',
+
                 style: const TextStyle(
                   color: Color(0xFF4B3DB8),
                   fontSize: 18,
@@ -398,12 +408,16 @@ class _ChapterCard extends StatelessWidget {
             // --------------------------------------------------
             // CHAPTER NAME
             // --------------------------------------------------
+
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+
                 children: [
                   Text(
-                    'Chapter ${chapter['chapterNo']}',
+                    'Chapter $chapterNo',
+
                     style: const TextStyle(
                       fontSize: 11,
                       color: Colors.grey,
@@ -414,7 +428,7 @@ class _ChapterCard extends StatelessWidget {
                   const SizedBox(height: 3),
 
                   Text(
-                    chapter['name'],
+                    chapterName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
 
@@ -433,6 +447,7 @@ class _ChapterCard extends StatelessWidget {
             // --------------------------------------------------
             // ARROW
             // --------------------------------------------------
+
             const Icon(
               Icons.arrow_forward_ios_rounded,
               size: 17,
