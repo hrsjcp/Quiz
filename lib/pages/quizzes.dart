@@ -352,7 +352,6 @@ class QuizzesPage extends StatelessWidget {
         backgroundColor: const Color(0xFFF7F7FB),
         elevation: 0,
         scrolledUnderElevation: 0,
-
         title: Text(
           chapterName,
           maxLines: 1,
@@ -371,13 +370,10 @@ class QuizzesPage extends StatelessWidget {
               )
             : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-
                 itemCount: quizzes.length,
-
                 separatorBuilder: (context, index) {
                   return const SizedBox(height: 14);
                 },
-
                 itemBuilder: (context, index) {
                   final quiz = quizzes[index];
 
@@ -436,150 +432,192 @@ class _QuizCard extends StatelessWidget {
         return const Color(0xFFC62828);
 
       default:
-        return const Color(0xFF4B3DB8);
+        return const Color(0xFF5B4BDB);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final difficulty = quiz['difficulty'] as String;
-    final difficultyColor = _getDifficultyColor(difficulty);
+    final String difficulty = quiz['difficulty'] as String;
+    final Color difficultyColor = _getDifficultyColor(difficulty);
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
 
       child: Container(
+        width: double.infinity,
+
+        // No fixed height.
+        // This prevents bottom overflow.
         padding: const EdgeInsets.all(18),
 
         decoration: BoxDecoration(
           color: Colors.white,
+
           borderRadius: BorderRadius.circular(20),
 
-          border: Border.all(color: Colors.grey.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: Colors.grey.withValues(alpha: 0.10),
+            width: 1,
+          ),
 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 15,
+              spreadRadius: 0,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 3,
+              spreadRadius: 0,
+              offset: const Offset(0, 1),
             ),
           ],
         ),
 
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-            // --------------------------------------------------
+            // ==================================================
             // TOP ROW
-            // --------------------------------------------------
+            // ==================================================
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
                   width: 48,
                   height: 48,
 
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE8E5FF),
-                    shape: BoxShape.circle,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8E5FF),
+                    borderRadius: BorderRadius.circular(14),
                   ),
 
                   child: const Icon(
                     Icons.quiz_outlined,
-                    color: Color(0xFF4B3DB8),
-                    size: 25,
+                    color: Color(0xFF5B4BDB),
+                    size: 27,
+                  ),
+                ),
+
+                // Difficulty Badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+
+                  decoration: BoxDecoration(
+                    color: difficultyColor.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+
+                  child: Text(
+                    difficulty,
+                    style: TextStyle(
+                      color: difficultyColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // ==================================================
+            // TITLE
+            // ==================================================
+            Text(
+              quiz['title'],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+
+              style: const TextStyle(
+                color: Color(0xFF222222),
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 3),
+
+            // ==================================================
+            // DESCRIPTION
+            // ==================================================
+            Text(
+              quiz['description'],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+
+            const SizedBox(height: 10),
+
+            // ==================================================
+            // BOTTOM INFORMATION
+            // ==================================================
+            Row(
+              children: [
+                const Icon(
+                  Icons.help_outline_rounded,
+                  color: Colors.grey,
+                  size: 16,
+                ),
+
+                const SizedBox(width: 5),
+
+                Text(
+                  '${quiz['questions']} Questions',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+
+                  style: const TextStyle(
+                    color: Color(0xFF555555),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
 
                 const SizedBox(width: 12),
 
-                Expanded(
-                  child: Text(
-                    quiz['title'],
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                const Icon(Icons.timer_outlined, color: Colors.grey, size: 16),
 
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                    ),
+                const SizedBox(width: 5),
+
+                Text(
+                  '${quiz['duration']} Minutes',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+
+                  style: const TextStyle(
+                    color: Color(0xFF555555),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
 
-                const SizedBox(width: 8),
+                const Spacer(),
 
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 16,
-                  color: Color(0xFF4B3DB8),
+                // Arrow Button
+                SizedBox(
+                  width: 32,
+                  height: 32,
+
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Color(0xFF5B4BDB),
+                    size: 18,
+                  ),
                 ),
               ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // --------------------------------------------------
-            // DESCRIPTION
-            // --------------------------------------------------
-            Text(
-              quiz['description'],
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-                height: 1.35,
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // --------------------------------------------------
-            // QUIZ DETAILS
-            // --------------------------------------------------
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-
-              children: [
-                _QuizInfo(
-                  icon: Icons.help_outline_rounded,
-                  text: '${quiz['questions']} Questions',
-                ),
-
-                _QuizInfo(
-                  icon: Icons.timer_outlined,
-                  text: '${quiz['duration']} Minutes',
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // --------------------------------------------------
-            // DIFFICULTY
-            // --------------------------------------------------
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-
-              decoration: BoxDecoration(
-                color: difficultyColor.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
-              ),
-
-              child: Text(
-                difficulty,
-
-                style: TextStyle(
-                  color: difficultyColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ),
           ],
         ),
@@ -602,7 +640,6 @@ class _QuizInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-
       children: [
         Icon(icon, size: 16, color: Colors.grey),
 
