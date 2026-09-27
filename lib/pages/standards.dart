@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../widgets/standard_card.dart';
 import 'subjects.dart';
 import '../utils/app_utils.dart';
+import '../utils/api_constants.dart';
 
 class StandardsPage extends StatefulWidget {
   const StandardsPage({super.key});
@@ -15,9 +16,11 @@ class StandardsPage extends StatefulWidget {
 }
 
 class _StandardsPageState extends State<StandardsPage> {
+
+  static const String baseUrl = ApiConstants.baseUrl;
   // API URL
   static const String apiUrl =
-      'http://10.72.123.158:8080/quiz_api/api/v1/standards.php';
+      '$baseUrl/standards.php';
 
   List<Map<String, dynamic>> standards = [];
 
