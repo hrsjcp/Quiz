@@ -1,98 +1,88 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
 import '../widgets/standard_card.dart';
 import 'subjects.dart';
+import '../utils/app_utils.dart';
 
-class StandardsPage extends StatelessWidget {
+class StandardsPage extends StatefulWidget {
   const StandardsPage({super.key});
 
-  // Dummy standard data.
-  // Later this can come from your API/database.
-  final List<Map<String, dynamic>> standards = const [
-    {
-      'id': 1,
-      'name': 'Std 1',
-      'subtitle': 'Standard',
-      'icon': Icons.looks_one_outlined,
-      'color': Color(0xFFE8E5FF),
-    },
-    {
-      'id': 2,
-      'name': 'Std 2',
-      'subtitle': 'Standard',
-      'icon': Icons.looks_two_outlined,
-      'color': Color(0xFFE3F2FD),
-    },
-    {
-      'id': 3,
-      'name': 'Std 3',
-      'subtitle': 'Standard',
-      'icon': Icons.looks_3_outlined,
-      'color': Color(0xFFE8F5E9),
-    },
-    {
-      'id': 4,
-      'name': 'Std 4',
-      'subtitle': 'Standard',
-      'icon': Icons.looks_4_outlined,
-      'color': Color(0xFFFFF3E0),
-    },
-    {
-      'id': 5,
-      'name': 'Std 5',
-      'subtitle': 'Standard',
-      'icon': Icons.looks_5_outlined,
-      'color': Color(0xFFFCE4EC),
-    },
-    {
-      'id': 6,
-      'name': 'Std 6',
-      'subtitle': 'Standard',
-      'icon': Icons.looks_6_outlined,
-      'color': Color(0xFFE0F7FA),
-    },
-    {
-      'id': 7,
-      'name': 'Std 7',
-      'subtitle': 'Standard',
-      'icon': Icons.school_outlined,
-      'color': Color(0xFFF3E5F5),
-    },
-    {
-      'id': 8,
-      'name': 'Std 8',
-      'subtitle': 'Standard',
-      'icon': Icons.school_outlined,
-      'color': Color(0xFFFFF8E1),
-    },
-    {
-      'id': 9,
-      'name': 'Std 9',
-      'subtitle': 'Standard',
-      'icon': Icons.school_outlined,
-      'color': Color(0xFFE8EAF6),
-    },
-    {
-      'id': 10,
-      'name': 'Std 10',
-      'subtitle': 'Standard',
-      'icon': Icons.school_outlined,
-      'color': Color(0xFFE0F2F1),
-    },
-    {
-      'id': 11,
-      'name': 'Std 11',
-      'subtitle': 'Standard',
-      'icon': Icons.school_outlined,
-      'color': Color(0xFFFFEBEE),
-    },
-    {
-      'id': 12,
-      'name': 'Std 12',
-      'subtitle': 'Standard',
-      'icon': Icons.school_outlined,
-      'color': Color(0xFFEDE7F6),
-    },
-  ];
+  @override
+  State<StandardsPage> createState() => _StandardsPageState();
+}
+
+class _StandardsPageState extends State<StandardsPage> {
+  // API URL
+  static const String apiUrl =
+      'http://10.72.123.158:8080/quiz_api/api/v1/standards.php';
+
+  List<Map<String, dynamic>> standards = [];
+
+  bool isLoading = true;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchStandards();
+  }
+
+  Future<void> fetchStandards() async {
+    try {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+
+      final response = await http.get(Uri.parse(apiUrl));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
+
+        if (responseData['success'] == true) {
+          final List<dynamic> data = responseData['data'] ?? [];
+
+          final List<Map<String, dynamic>> loadedStandards = data
+              .map<Map<String, dynamic>>((item) {
+                return {
+                  'id': item['id'],
+                  'name': item['name'],
+                  'code': item['code'],
+                  'subtitle': item['subtitle'],
+                  'icon': AppUtils.getIcon(item['icon']),
+                  'color': AppUtils.getColor(item['color']),
+                };
+              })
+              .toList();
+
+          if (!mounted) return;
+
+          setState(() {
+            standards = loadedStandards;
+            isLoading = false;
+          });
+        } else {
+          throw Exception(
+            responseData['message'] ?? 'Unable to fetch standards.',
+          );
+        }
+      } else {
+        throw Exception('Server returned status code ${response.statusCode}.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = 'Unable to load standards.\nPlease try again.';
+      });
+
+      debugPrint('Standards API Error: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,17 +100,101 @@ class StandardsPage extends StatelessWidget {
         ),
       ),
 
-      body: SafeArea(
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    // Loading
+    if (isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF5B4BDB)),
+      );
+    }
+
+    // Error
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 50,
+                color: Colors.redAccent,
+              ),
+
+              const SizedBox(height: 16),
+
+              Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, color: Colors.black54),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: fetchStandards,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B4BDB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // No standards
+    if (standards.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: fetchStandards,
+        color: const Color(0xFF5B4BDB),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 180),
+
+            Center(
+              child: Text(
+                'No standards available.',
+                style: TextStyle(fontSize: 16, color: Colors.black54),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Standards loaded successfully
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: fetchStandards,
+        color: const Color(0xFF5B4BDB),
+
         child: GridView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
 
-          // Exactly 3 tiles per row.
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
-
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-
             childAspectRatio: 0.85,
           ),
 
@@ -133,8 +207,10 @@ class StandardsPage extends StatelessWidget {
               standard: standard,
 
               onTap: () {
-                final standardId = standard['id'];
-                final standardName = standard['name'];
+                final int standardId = standard['id'] as int;
+
+                final String standardName = standard['name'] as String;
+
                 debugPrint('Selected Standard: $standardId');
 
                 Navigator.push(

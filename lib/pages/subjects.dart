@@ -1,7 +1,12 @@
-import 'package:flutter/material.dart';
-import 'chapters.dart';
+import 'dart:convert';
 
-class SubjectsPage extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'chapters.dart';
+import '../utils/app_utils.dart';
+
+class SubjectsPage extends StatefulWidget {
   final int standardId;
   final String standardName;
 
@@ -11,468 +16,100 @@ class SubjectsPage extends StatelessWidget {
     required this.standardName,
   });
 
+  @override
+  State<SubjectsPage> createState() => _SubjectsPageState();
+}
+
+class _SubjectsPageState extends State<SubjectsPage> {
   // ============================================================
-  // STATIC SUBJECT DATA
-  // Later this will come from API/database using standardId.
+  // API URL
   // ============================================================
 
-  static const Map<int, List<Map<String, dynamic>>> subjectsByStandard = {
-    // ----------------------------------------------------------
-    // Standard 1
-    // ----------------------------------------------------------
-    1: [
-      {
-        'id': 101,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 102,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 103,
-        'name': 'Environmental Studies',
-        'icon': Icons.eco_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 104,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-    ],
+  static const String baseUrl = 'http://10.72.123.158:8080/quiz_api/api/v1';
 
-    // ----------------------------------------------------------
-    // Standard 2
-    // ----------------------------------------------------------
-    2: [
-      {
-        'id': 201,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 202,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 203,
-        'name': 'Environmental Studies',
-        'icon': Icons.eco_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 204,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-    ],
+  List<Map<String, dynamic>> subjects = [];
 
-    // ----------------------------------------------------------
-    // Standard 3
-    // ----------------------------------------------------------
-    3: [
-      {
-        'id': 301,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 302,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 303,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 304,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 305,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-    ],
+  bool isLoading = true;
+  String? errorMessage;
 
-    // ----------------------------------------------------------
-    // Standard 4
-    // ----------------------------------------------------------
-    4: [
-      {
-        'id': 401,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 402,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 403,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 404,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 405,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-    ],
+  @override
+  void initState() {
+    super.initState();
+    fetchSubjects();
+  }
 
-    // ----------------------------------------------------------
-    // Standard 5
-    // ----------------------------------------------------------
-    5: [
-      {
-        'id': 501,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 502,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 503,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 504,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 505,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-    ],
+  // ============================================================
+  // FETCH SUBJECTS
+  // ============================================================
 
-    // ----------------------------------------------------------
-    // Standard 6
-    // ----------------------------------------------------------
-    6: [
-      {
-        'id': 601,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 602,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 603,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 604,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 605,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 606,
-        'name': 'Hindi',
-        'icon': Icons.translate_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
+  Future<void> fetchSubjects() async {
+    try {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
 
-    // ----------------------------------------------------------
-    // Standard 7
-    // ----------------------------------------------------------
-    7: [
-      {
-        'id': 701,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 702,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 703,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 704,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 705,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 706,
-        'name': 'Hindi',
-        'icon': Icons.translate_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
+      final url = Uri.parse(
+        '$baseUrl/subjects.php?standard_id=${widget.standardId}',
+      );
 
-    // ----------------------------------------------------------
-    // Standard 8
-    // ----------------------------------------------------------
-    8: [
-      {
-        'id': 801,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 802,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 803,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 804,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 805,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 806,
-        'name': 'Hindi',
-        'icon': Icons.translate_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
+      debugPrint('Subjects API URL: $url');
 
-    // ----------------------------------------------------------
-    // Standard 9
-    // ----------------------------------------------------------
-    9: [
-      {
-        'id': 901,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 902,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 903,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 904,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 905,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 906,
-        'name': 'Hindi',
-        'icon': Icons.translate_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
+      final response = await http.get(url);
 
-    // ----------------------------------------------------------
-    // Standard 10
-    // ----------------------------------------------------------
-    10: [
-      {
-        'id': 1001,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 1002,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 1003,
-        'name': 'Science',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 1004,
-        'name': 'Social Science',
-        'icon': Icons.public_outlined,
-        'color': Color(0xFFFFF8E1),
-      },
-      {
-        'id': 1005,
-        'name': 'Gujarati',
-        'icon': Icons.language,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 1006,
-        'name': 'Hindi',
-        'icon': Icons.translate_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
+      debugPrint('Subjects API Status: ${response.statusCode}');
+      debugPrint('Subjects API Response: ${response.body}');
 
-    // ----------------------------------------------------------
-    // Standard 11
-    // ----------------------------------------------------------
-    11: [
-      {
-        'id': 1101,
-        'name': 'Physics',
-        'icon': Icons.bolt_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 1102,
-        'name': 'Chemistry',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 1103,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 1104,
-        'name': 'Biology',
-        'icon': Icons.biotech_outlined,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 1105,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
+      if (response.statusCode != 200) {
+        throw Exception('Server returned status code ${response.statusCode}');
+      }
 
-    // ----------------------------------------------------------
-    // Standard 12
-    // ----------------------------------------------------------
-    12: [
-      {
-        'id': 1201,
-        'name': 'Physics',
-        'icon': Icons.bolt_outlined,
-        'color': Color(0xFFE3F2FD),
-      },
-      {
-        'id': 1202,
-        'name': 'Chemistry',
-        'icon': Icons.science_outlined,
-        'color': Color(0xFFE8F5E9),
-      },
-      {
-        'id': 1203,
-        'name': 'Mathematics',
-        'icon': Icons.calculate_outlined,
-        'color': Color(0xFFE8E5FF),
-      },
-      {
-        'id': 1204,
-        'name': 'Biology',
-        'icon': Icons.biotech_outlined,
-        'color': Color(0xFFFFF3E0),
-      },
-      {
-        'id': 1205,
-        'name': 'English',
-        'icon': Icons.menu_book_outlined,
-        'color': Color(0xFFFCE4EC),
-      },
-    ],
-  };
+      final Map<String, dynamic> responseData = jsonDecode(response.body);
+
+      if (responseData['success'] != true) {
+        throw Exception(responseData['message'] ?? 'Unable to fetch subjects.');
+      }
+
+      final List<dynamic> data = responseData['data'] ?? [];
+
+      final List<Map<String, dynamic>> loadedSubjects = data
+          .map<Map<String, dynamic>>((item) {
+            return {
+              'id': item['id'],
+              'standard_id': item['standard_id'],
+              'name': item['name'] ?? '',
+              'code': item['code'] ?? '',
+              'subtitle': item['subtitle'] ?? '',
+              'icon': AppUtils.getIcon(item['icon']),
+              'color': AppUtils.getColor(item['color']),
+            };
+          })
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        subjects = loadedSubjects;
+        isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Subjects API Error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = 'Unable to load subjects.\nPlease try again.';
+      });
+    }
+  }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
-    // Get subjects according to selected standard.
-    final subjects = subjectsByStandard[standardId] ?? [];
-
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FB),
 
@@ -482,54 +119,156 @@ class SubjectsPage extends StatelessWidget {
         scrolledUnderElevation: 0,
 
         title: Text(
-          standardName,
+          widget.standardName,
           style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
         ),
       ),
 
-      body: SafeArea(
-        child: subjects.isEmpty
-            ? const Center(
-                child: Text(
-                  'No subjects available.',
-                  style: TextStyle(fontSize: 15, color: Colors.grey),
-                ),
-              )
-            : GridView.builder(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
+      body: _buildBody(),
+    );
+  }
 
-                  // Fixed height for every subject card.
-                  mainAxisExtent: 180,
-                ),
-                itemCount: subjects.length,
-                itemBuilder: (context, index) {
-                  final subject = subjects[index];
+  // ============================================================
+  // BODY
+  // ============================================================
 
-                  return _SubjectCard(
-                    subject: subject,
-                    onTap: () {
-                      final subjectId = subject['id'];
-                      final subjectName = subject['name'];
+  Widget _buildBody() {
+    // ----------------------------------------------------------
+    // Loading
+    // ----------------------------------------------------------
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ChaptersPage(
-                            subjectId: subjectId,
-                            subjectName: subjectName,
-                            standardId: standardId,
-                            standardName: standardName,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+    if (isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF5B4BDB)),
+      );
+    }
+
+    // ----------------------------------------------------------
+    // Error
+    // ----------------------------------------------------------
+
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 50,
+                color: Colors.redAccent,
               ),
+
+              const SizedBox(height: 16),
+
+              Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, color: Colors.black54),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: fetchSubjects,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B4BDB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ----------------------------------------------------------
+    // No subjects
+    // ----------------------------------------------------------
+
+    if (subjects.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: fetchSubjects,
+        color: const Color(0xFF5B4BDB),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 180),
+            Center(
+              child: Text(
+                'No subjects available.',
+                style: TextStyle(fontSize: 15, color: Colors.grey),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ----------------------------------------------------------
+    // Subjects
+    // ----------------------------------------------------------
+
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: fetchSubjects,
+        color: const Color(0xFF5B4BDB),
+
+        child: GridView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 14,
+            mainAxisSpacing: 14,
+
+            // Fixed height for every subject card.
+            mainAxisExtent: 180,
+          ),
+
+          itemCount: subjects.length,
+
+          itemBuilder: (context, index) {
+            final subject = subjects[index];
+
+            return _SubjectCard(
+              subject: subject,
+
+              onTap: () {
+                final int subjectId = subject['id'] as int;
+
+                final String subjectName = subject['name'] as String;
+
+                debugPrint('Selected Subject: $subjectId');
+
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChaptersPage(
+                      subjectId: subjectId,
+                      subjectName: subjectName,
+                      standardId: widget.standardId,
+                      standardName: widget.standardName,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -550,12 +289,16 @@ class _SubjectCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
+
       child: Container(
         padding: const EdgeInsets.all(14),
+
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
+
           border: Border.all(color: Colors.grey.withValues(alpha: 0.08)),
+
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
@@ -564,16 +307,23 @@ class _SubjectCard extends StatelessWidget {
             ),
           ],
         ),
+
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+
           children: [
+            // --------------------------------------------------
+            // Icon
+            // --------------------------------------------------
             Container(
               width: 56,
               height: 56,
+
               decoration: BoxDecoration(
                 color: subject['color'],
                 shape: BoxShape.circle,
               ),
+
               child: Icon(
                 subject['icon'],
                 size: 28,
@@ -583,15 +333,22 @@ class _SubjectCard extends StatelessWidget {
 
             const SizedBox(height: 9),
 
-            // Give the subject name a fixed area.
+            // --------------------------------------------------
+            // Subject Name
+            // --------------------------------------------------
             SizedBox(
               height: 40,
+
               child: Center(
                 child: Text(
                   subject['name'],
+
                   textAlign: TextAlign.center,
+
                   maxLines: 2,
+
                   overflow: TextOverflow.ellipsis,
+
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
