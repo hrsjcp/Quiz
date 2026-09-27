@@ -76,3 +76,24 @@ lib/
     ├── category_provider.dart
     ├── quiz_provider.dart
     └── result_provider.dart
+
+
+
+
+
+
+Flow of Functionality
+
+Home
+ │
+ └── Std 1
+      │
+      └── Mathematics
+           │
+           └── Chapter 1: Numbers
+                │
+                └── Available Quizzes
+                     │
+                     ├── Numbers - Practice Quiz
+                     ├── Numbers - Challenge Quiz
+                     └── Numbers - Final Test
