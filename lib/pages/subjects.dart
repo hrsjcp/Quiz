@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'chapters.dart';
 
 class SubjectsPage extends StatelessWidget {
   final int standardId;
@@ -512,13 +513,19 @@ class SubjectsPage extends StatelessWidget {
                     subject: subject,
                     onTap: () {
                       final subjectId = subject['id'];
+                      final subjectName = subject['name'];
 
-                      debugPrint('Selected Standard: $standardId');
-
-                      debugPrint('Selected Subject: $subjectId');
-
-                      // Later:
-                      // Navigate to ChapterPage.
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChaptersPage(
+                            subjectId: subjectId,
+                            subjectName: subjectName,
+                            standardId: standardId,
+                            standardName: standardName,
+                          ),
+                        ),
+                      );
                     },
                   );
                 },
