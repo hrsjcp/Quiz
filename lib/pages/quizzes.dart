@@ -625,35 +625,3 @@ class _QuizCard extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// QUIZ INFO
-// ============================================================
-
-class _QuizInfo extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _QuizInfo({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: Colors.grey),
-
-        const SizedBox(width: 5),
-
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 11,
-            color: Colors.grey,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-}
