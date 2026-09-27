@@ -12,66 +12,87 @@ class HomePage extends StatelessWidget {
   final List<Map<String, dynamic>> standards = const [
     {
       'id': 1,
-      'name': 'Maths',
-      'subtitle': 'Std',
-      'icon': Icons.calculate_outlined,
+      'name': 'Std 1',
+      'subtitle': 'Standard',
+      'icon': Icons.looks_one_outlined,
       'color': Color(0xFFE8E5FF),
     },
     {
       'id': 2,
-      'name': 'English',
-      'subtitle': 'Std',
-      'icon': Icons.language,
+      'name': 'Std 2',
+      'subtitle': 'Standard',
+      'icon': Icons.looks_two_outlined,
       'color': Color(0xFFE3F2FD),
     },
     {
       'id': 3,
-      'name': 'Science',
-      'subtitle': 'Std',
-      'icon': Icons.science_outlined,
+      'name': 'Std 3',
+      'subtitle': 'Standard',
+      'icon': Icons.looks_3_outlined,
       'color': Color(0xFFE8F5E9),
     },
     {
       'id': 4,
-      'name': 'Gujarati',
-      'subtitle': 'Std',
-      'icon': Icons.language,
+      'name': 'Std 4',
+      'subtitle': 'Standard',
+      'icon': Icons.looks_4_outlined,
       'color': Color(0xFFFFF3E0),
     },
     {
       'id': 5,
-      'name': 'Hindi',
-      'subtitle': 'Std',
-      'icon': Icons.language,
+      'name': 'Std 5',
+      'subtitle': 'Standard',
+      'icon': Icons.looks_5_outlined,
       'color': Color(0xFFFCE4EC),
     },
     {
       'id': 6,
-      'name': 'Sanskrit',
-      'subtitle': 'Std',
-      'icon': Icons.language,
+      'name': 'Std 6',
+      'subtitle': 'Standard',
+      'icon': Icons.looks_6_outlined,
       'color': Color(0xFFE0F7FA),
     },
     {
       'id': 7,
-      'name': 'Computer Science',
-      'subtitle': 'Std',
-      'icon': Icons.computer,
+      'name': 'Std 7',
+      'subtitle': 'Standard',
+      'icon': Icons.school_outlined,
       'color': Color(0xFFF3E5F5),
     },
     {
       'id': 8,
-      'name': 'Social Studies',
-      'subtitle': 'Std',
-      'icon': Icons.group,
+      'name': 'Std 8',
+      'subtitle': 'Standard',
+      'icon': Icons.school_outlined,
       'color': Color(0xFFFFF8E1),
     },
     {
       'id': 9,
-      'name': 'History',
-      'subtitle': 'Std',
-      'icon': Icons.history,
+      'name': 'Std 9',
+      'subtitle': 'Standard',
+      'icon': Icons.school_outlined,
       'color': Color(0xFFE8EAF6),
+    },
+    {
+      'id': 10,
+      'name': 'Std 10',
+      'subtitle': 'Standard',
+      'icon': Icons.school_outlined,
+      'color': Color(0xFFE0F2F1),
+    },
+    {
+      'id': 11,
+      'name': 'Std 11',
+      'subtitle': 'Standard',
+      'icon': Icons.school_outlined,
+      'color': Color(0xFFFFEBEE),
+    },
+    {
+      'id': 12,
+      'name': 'Std 12',
+      'subtitle': 'Standard',
+      'icon': Icons.school_outlined,
+      'color': Color(0xFFEDE7F6),
     },
   ];
 
@@ -170,8 +191,8 @@ class HomePage extends StatelessWidget {
 
                   scrollDirection: Axis.horizontal,
 
-                  // 7 standards + 1 View All
-                  itemCount: 8,
+                  // 6 standards + 1 View All
+                  itemCount: 7,
 
                   separatorBuilder: (context, index) {
                     return const SizedBox(width: 12);
@@ -182,7 +203,7 @@ class HomePage extends StatelessWidget {
                     // VIEW ALL TILE
                     // -------------------------------------------------------
 
-                    if (index == 7) {
+                    if (index == 6) {
                       return _ViewAllStandardCard(
                         onTap: () {
                           Navigator.push(
