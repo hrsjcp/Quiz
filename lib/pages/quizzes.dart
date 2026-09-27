@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'quiz_details.dart';
 
 class QuizzesPage extends StatelessWidget {
   final int chapterId;
@@ -385,16 +386,25 @@ class QuizzesPage extends StatelessWidget {
                     onTap: () {
                       final quizId = quiz['id'];
 
-                      debugPrint('Selected Standard: $standardId');
-
-                      debugPrint('Selected Subject: $subjectId');
-
-                      debugPrint('Selected Chapter: $chapterId');
-
-                      debugPrint('Selected Quiz: $quizId');
-
-                      // Later:
-                      // Navigate to Quiz Details / Start Quiz page.
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => QuizDetailsPage(
+                            quizId: quizId,
+                            quizTitle: quiz['title'],
+                            description: quiz['description'],
+                            questions: quiz['questions'],
+                            duration: quiz['duration'],
+                            difficulty: quiz['difficulty'],
+                            chapterId: chapterId,
+                            chapterName: chapterName,
+                            subjectId: subjectId,
+                            subjectName: subjectName,
+                            standardId: standardId,
+                            standardName: standardName,
+                          ),
+                        ),
+                      );
                     },
                   );
                 },

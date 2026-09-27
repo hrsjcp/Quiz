@@ -1,0 +1,618 @@
+import 'package:flutter/material.dart';
+
+class QuizDetailsPage extends StatelessWidget {
+  final int quizId;
+  final String quizTitle;
+  final String description;
+  final int questions;
+  final int duration;
+  final String difficulty;
+
+  final int chapterId;
+  final String chapterName;
+
+  final int subjectId;
+  final String subjectName;
+
+  final int standardId;
+  final String standardName;
+
+  const QuizDetailsPage({
+    super.key,
+    required this.quizId,
+    required this.quizTitle,
+    required this.description,
+    required this.questions,
+    required this.duration,
+    required this.difficulty,
+    required this.chapterId,
+    required this.chapterName,
+    required this.subjectId,
+    required this.subjectName,
+    required this.standardId,
+    required this.standardName,
+  });
+
+  Color _getDifficultyColor() {
+    switch (difficulty) {
+      case 'Easy':
+        return const Color(0xFF2E7D32);
+
+      case 'Medium':
+        return const Color(0xFFE65100);
+
+      case 'Hard':
+        return const Color(0xFFC62828);
+
+      default:
+        return const Color(0xFF4B3DB8);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final difficultyColor = _getDifficultyColor();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7FB),
+
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF7F7FB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+
+        title: const Text(
+          'Quiz Details',
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+        ),
+      ),
+
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ==================================================
+                    // QUIZ HEADER
+                    // ==================================================
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(22),
+
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF5B4BDB), Color(0xFF7B6CE0)],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF5B4BDB,
+                            ).withValues(alpha: 0.20),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Quiz icon
+                          Container(
+                            width: 58,
+                            height: 58,
+
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              shape: BoxShape.circle,
+                            ),
+
+                            child: const Icon(
+                              Icons.quiz_outlined,
+                              color: Colors.white,
+                              size: 30,
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          Text(
+                            quizTitle,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              fontWeight: FontWeight.bold,
+                              height: 1.2,
+                            ),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          Text(
+                            description,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // ==================================================
+                    // QUIZ INFORMATION
+                    // ==================================================
+                    const Text(
+                      'Quiz Information',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _InfoCard(
+                            icon: Icons.help_outline_rounded,
+                            title: 'Questions',
+                            value: '$questions',
+                          ),
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        Expanded(
+                          child: _InfoCard(
+                            icon: Icons.timer_outlined,
+                            title: 'Duration',
+                            value: '$duration Min',
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _InfoCard(
+                            icon: Icons.bar_chart_rounded,
+                            title: 'Difficulty',
+                            value: difficulty,
+                            valueColor: difficultyColor,
+                          ),
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        Expanded(
+                          child: _InfoCard(
+                            icon: Icons.quiz_outlined,
+                            title: 'Quiz Type',
+                            value: 'MCQ',
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // ==================================================
+                    // QUIZ PATH
+                    // ==================================================
+                    // const Text(
+                    //   'Quiz Information',
+                    //   style: TextStyle(
+                    //     fontSize: 18,
+                    //     fontWeight: FontWeight.bold,
+                    //   ),
+                    // ),
+
+                    // const SizedBox(height: 12),
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+
+                        border: Border.all(
+                          color: Colors.grey.withValues(alpha: 0.08),
+                        ),
+
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+
+                      child: Column(
+                        children: [
+                          _PathRow(
+                            icon: Icons.school_outlined,
+                            title: 'Standard',
+                            value: standardName,
+                          ),
+
+                          const Divider(height: 24),
+
+                          _PathRow(
+                            icon: Icons.menu_book_outlined,
+                            title: 'Subject',
+                            value: subjectName,
+                          ),
+
+                          const Divider(height: 24),
+
+                          _PathRow(
+                            icon: Icons.book_outlined,
+                            title: 'Chapter',
+                            value: chapterName,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 26),
+
+                    // ==================================================
+                    // INSTRUCTIONS
+                    // ==================================================
+                    const Text(
+                      'Instructions',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+
+                        border: Border.all(
+                          color: Colors.grey.withValues(alpha: 0.08),
+                        ),
+                      ),
+
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+
+                        children: [
+                          _InstructionItem(
+                            text:
+                                'Read each question carefully before answering.',
+                          ),
+
+                          _InstructionItem(
+                            text: 'Select one option for each question.',
+                          ),
+
+                          _InstructionItem(
+                            text:
+                                'You can review your answers before submitting.',
+                          ),
+
+                          _InstructionItem(
+                            text:
+                                'The quiz will automatically end when the timer reaches zero.',
+                          ),
+
+                          _InstructionItem(
+                            text:
+                                'Make sure you have a stable connection before starting.',
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+
+            // ========================================================
+            // START QUIZ BUTTON
+            // ========================================================
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F7FB),
+
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, -3),
+                  ),
+                ],
+              ),
+
+              child: SizedBox(
+                width: double.infinity,
+                height: 54,
+
+                child: ElevatedButton(
+                  onPressed: () {
+                    debugPrint('Starting Quiz: $quizId');
+
+                    debugPrint('Standard: $standardId');
+
+                    debugPrint('Subject: $subjectId');
+
+                    debugPrint('Chapter: $chapterId');
+
+                    // Later:
+                    // Navigator.push(
+                    //   context,
+                    //   MaterialPageRoute(
+                    //     builder: (context) => QuizPage(
+                    //       quizId: quizId,
+                    //     ),
+                    //   ),
+                    // );
+                  },
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF5B4BDB),
+                    foregroundColor: Colors.white,
+
+                    elevation: 0,
+
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+
+                    children: [
+                      Icon(Icons.play_arrow_rounded, size: 24),
+
+                      SizedBox(width: 8),
+
+                      Text(
+                        'Start Quiz',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ================================================================
+// INFORMATION CARD
+// ================================================================
+
+class _InfoCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+  final Color? valueColor;
+
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.08)),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+
+      child: Row(
+        children: [
+          // --------------------------------------------------
+          // ICON
+          // --------------------------------------------------
+          Container(
+            width: 42,
+            height: 42,
+
+            decoration: const BoxDecoration(
+              color: Color(0xFFE8E5FF),
+              shape: BoxShape.circle,
+            ),
+
+            child: Icon(icon, size: 21, color: const Color(0xFF4B3DB8)),
+          ),
+
+          const SizedBox(width: 10),
+
+          // --------------------------------------------------
+          // TITLE + VALUE
+          // --------------------------------------------------
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+
+                const SizedBox(height: 3),
+
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: valueColor ?? const Color(0xFF222222),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ================================================================
+// PATH ROW
+// ================================================================
+
+class _PathRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+
+  const _PathRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+
+          decoration: const BoxDecoration(
+            color: Color(0xFFE8E5FF),
+            shape: BoxShape.circle,
+          ),
+
+          child: Icon(icon, size: 21, color: const Color(0xFF4B3DB8)),
+        ),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+
+              const SizedBox(height: 3),
+
+              Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ================================================================
+// INSTRUCTION ITEM
+// ================================================================
+
+class _InstructionItem extends StatelessWidget {
+  final String text;
+
+  const _InstructionItem({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 3),
+            child: Icon(
+              Icons.check_circle_outline_rounded,
+              size: 18,
+              color: Color(0xFF5B4BDB),
+            ),
+          ),
+
+          const SizedBox(width: 9),
+
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Colors.black87,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
