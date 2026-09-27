@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../widgets/standard_card.dart';
-import '../widgets/new_feature.dart';
+import '../widgets/new_feature_card.dart';
+import 'standards.dart';
+import 'newly_launched.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -147,7 +149,13 @@ class HomePage extends StatelessWidget {
 
                     TextButton(
                       onPressed: () {
-                        // Later: Navigate to all standards.
+                        // Navigate to all standards.
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const StandardsPage(),
+                          ),
+                        );
                       },
                       child: const Text('View All'),
                     ),
@@ -159,14 +167,38 @@ class HomePage extends StatelessWidget {
                 height: 125,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
+
                   scrollDirection: Axis.horizontal,
-                  itemCount: standards.length,
+
+                  // 7 standards + 1 View All
+                  itemCount: 8,
 
                   separatorBuilder: (context, index) {
                     return const SizedBox(width: 12);
                   },
 
                   itemBuilder: (context, index) {
+                    // -------------------------------------------------------
+                    // VIEW ALL TILE
+                    // -------------------------------------------------------
+
+                    if (index == 7) {
+                      return _ViewAllStandardCard(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const StandardsPage(),
+                            ),
+                          );
+                        },
+                      );
+                    }
+
+                    // -------------------------------------------------------
+                    // FIRST 7 STANDARD TILES
+                    // -------------------------------------------------------
+
                     final standard = standards[index];
 
                     return StandardCard(
@@ -179,15 +211,6 @@ class HomePage extends StatelessWidget {
 
                         // Later:
                         // Navigate to CategoryPage
-                        //
-                        // Navigator.push(
-                        //   context,
-                        //   MaterialPageRoute(
-                        //     builder: (_) => CategoryPage(
-                        //       standardId: standardId,
-                        //     ),
-                        //   ),
-                        // );
                       },
                     );
                   },
@@ -214,7 +237,13 @@ class HomePage extends StatelessWidget {
 
                     TextButton(
                       onPressed: () {
-                        // Later: Navigate to all new quizzes.
+                        // Navigate to all new quizzes.
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const NewlyLaunchedPage(),
+                          ),
+                        );
                       },
                       child: const Text('View All'),
                     ),
@@ -226,21 +255,47 @@ class HomePage extends StatelessWidget {
                 height: 190,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
+
                   scrollDirection: Axis.horizontal,
-                  itemCount: newContent.length,
+
+                  // 3 quizzes + 1 View All
+                  itemCount: 4,
 
                   separatorBuilder: (context, index) {
                     return const SizedBox(width: 14);
                   },
 
                   itemBuilder: (context, index) {
+                    // -------------------------------------------------------
+                    // VIEW ALL TILE
+                    // -------------------------------------------------------
+
+                    if (index == 3) {
+                      return _ViewAllNewFeatureCard(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const NewlyLaunchedPage(),
+                            ),
+                          );
+                        },
+                      );
+                    }
+
+                    // -------------------------------------------------------
+                    // FIRST 3 QUIZZES
+                    // -------------------------------------------------------
+
                     final content = newContent[index];
 
-                    return NewFeature(
+                    return NewFeatureCard(
                       content: content,
 
                       onTap: () {
-                        debugPrint('Selected: ${content['title']}');
+                        final quizId = content['id'];
+
+                        debugPrint('Selected Quiz: $quizId');
 
                         // Later:
                         // Navigate to Quiz Details Page.
@@ -253,6 +308,148 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 30),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewAllStandardCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ViewAllStandardCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+
+      child: Container(
+        width: 100,
+
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+
+          border: Border.all(color: const Color(0xFF5B4BDB), width: 1.5),
+
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+
+              decoration: const BoxDecoration(
+                color: Color(0xFFE8E5FF),
+                shape: BoxShape.circle,
+              ),
+
+              child: const Icon(
+                Icons.grid_view_rounded,
+                color: Color(0xFF4B3DB8),
+                size: 26,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              'View All',
+              style: TextStyle(
+                color: Color(0xFF4B3DB8),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewAllNewFeatureCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ViewAllNewFeatureCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+
+      child: Container(
+        width: 150,
+
+        decoration: BoxDecoration(
+          color: Colors.white,
+
+          borderRadius: BorderRadius.circular(20),
+
+          border: Border.all(color: const Color(0xFF5B4BDB), width: 1.5),
+
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+
+              decoration: const BoxDecoration(
+                color: Color(0xFFE8E5FF),
+                shape: BoxShape.circle,
+              ),
+
+              child: const Icon(
+                Icons.grid_view_rounded,
+                color: Color(0xFF4B3DB8),
+                size: 30,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            const Text(
+              'View All',
+
+              style: TextStyle(
+                color: Color(0xFF4B3DB8),
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            const Text(
+              'All New Quizzes',
+
+              style: TextStyle(color: Colors.grey, fontSize: 11),
+            ),
+          ],
         ),
       ),
     );
