@@ -1,0 +1,78 @@
+lib/
+│
+├── main.dart
+│
+├── app/
+│   ├── app.dart
+│   ├── routes.dart
+│   └── theme.dart
+│
+├── core/
+│   ├── constants/
+│   │   ├── api_constants.dart
+│   │   └── app_constants.dart
+│   │
+│   ├── network/
+│   │   ├── api_client.dart
+│   │   └── api_response.dart
+│   │
+│   ├── storage/
+│   │   └── local_storage.dart
+│   │
+│   └── utils/
+│       ├── validators.dart
+│       └── helpers.dart
+│
+├── models/
+│   ├── standard.dart
+│   ├── category.dart
+│   ├── quiz.dart
+│   ├── question.dart
+│   ├── option.dart
+│   ├── quiz_result.dart
+│   └── quiz_attempt.dart
+│
+├── features/
+│   │
+│   ├── home/
+│   │   ├── screens/
+│   │   │   └── home_screen.dart
+│   │   └── widgets/
+│   │
+│   ├── standard/
+│   │   ├── screens/
+│   │   │   └── standard_screen.dart
+│   │   └── widgets/
+│   │
+│   ├── category/
+│   │   ├── screens/
+│   │   │   └── category_screen.dart
+│   │   └── widgets/
+│   │
+│   ├── quiz/
+│   │   ├── screens/
+│   │   │   ├── quiz_list_screen.dart
+│   │   │   ├── quiz_detail_screen.dart
+│   │   │   ├── quiz_screen.dart
+│   │   │   ├── quiz_result_screen.dart
+│   │   │   └── quiz_review_screen.dart
+│   │   │
+│   │   ├── widgets/
+│   │   │   ├── question_card.dart
+│   │   │   ├── option_card.dart
+│   │   │   ├── question_palette.dart
+│   │   │   ├── quiz_timer.dart
+│   │   │   └── progress_indicator.dart
+│   │   │
+│   │   └── services/
+│   │       └── quiz_service.dart
+│   │
+│   └── history/
+│       └── screens/
+│           └── quiz_history_screen.dart
+│
+└── providers/
+    ├── standard_provider.dart
+    ├── category_provider.dart
+    ├── quiz_provider.dart
+    └── result_provider.dart
