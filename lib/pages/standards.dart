@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/standard_card.dart';
+import 'subjects.dart';
 
 class StandardsPage extends StatelessWidget {
   const StandardsPage({super.key});
@@ -133,20 +134,18 @@ class StandardsPage extends StatelessWidget {
 
               onTap: () {
                 final standardId = standard['id'];
-
+                final standardName = standard['name'];
                 debugPrint('Selected Standard: $standardId');
 
-                // Later:
-                // Navigate to CategoryPage.
-                //
-                // Navigator.push(
-                //   context,
-                //   MaterialPageRoute(
-                //     builder: (_) => CategoryPage(
-                //       standardId: standardId,
-                //     ),
-                //   ),
-                // );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SubjectsPage(
+                      standardId: standardId,
+                      standardName: standardName,
+                    ),
+                  ),
+                );
               },
             );
           },

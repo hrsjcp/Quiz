@@ -3,6 +3,7 @@ import '../widgets/standard_card.dart';
 import '../widgets/new_feature_card.dart';
 import 'standards.dart';
 import 'newly_launched.dart';
+import 'subjects.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -227,11 +228,18 @@ class HomePage extends StatelessWidget {
 
                       onTap: () {
                         final standardId = standard['id'];
-
+                        final standardName = standard['name'];
                         debugPrint('Selected Standard: $standardId');
 
-                        // Later:
-                        // Navigate to CategoryPage
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SubjectsPage(
+                              standardId: standardId,
+                              standardName: standardName,
+                            ),
+                          ),
+                        );
                       },
                     );
                   },
