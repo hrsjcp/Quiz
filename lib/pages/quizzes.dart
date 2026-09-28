@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
 import 'quiz_details.dart';
 
-class QuizzesPage extends StatelessWidget {
+class QuizzesPage extends StatefulWidget {
   final int chapterId;
   final String chapterName;
 
@@ -21,392 +25,359 @@ class QuizzesPage extends StatelessWidget {
     required this.standardName,
   });
 
+  @override
+  State<QuizzesPage> createState() => _QuizzesPageState();
+}
+
+class _QuizzesPageState extends State<QuizzesPage> {
   // ============================================================
-  // STATIC QUIZ DATA
-  //
-  // Key = chapterId
-  //
-  // Later this will come from API/database using chapterId.
+  // API URL
   // ============================================================
 
-  static const Map<int, List<Map<String, dynamic>>> quizzesByChapter = {
-    // ==========================================================
-    // STD 1 - ENGLISH - CHAPTER 1
-    // ==========================================================
-    10101: [
-      {
-        'id': 1010101,
-        'title': 'Chapter 1 Practice Quiz',
-        'description': 'Practice questions from this chapter.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1010102,
-        'title': 'Chapter 1 Quick Test',
-        'description': 'Quick test to check your understanding.',
-        'questions': 15,
-        'duration': 15,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1010103,
-        'title': 'Chapter 1 Mega Quiz',
-        'description': 'Complete quiz covering the chapter.',
-        'questions': 25,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-    ],
+  static const String baseUrl = 'http://10.72.123.158:8080/quiz_api/api/v1';
 
-    // ==========================================================
-    // STD 1 - ENGLISH - CHAPTER 2
-    // ==========================================================
-    10102: [
-      {
-        'id': 1010201,
-        'title': 'My Family - Practice Quiz',
-        'description': 'Test your knowledge of the chapter.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1010202,
-        'title': 'My Family - Quick Test',
-        'description': 'A short test for quick revision.',
-        'questions': 20,
-        'duration': 15,
-        'difficulty': 'Medium',
-      },
-    ],
+  // ============================================================
+  // VARIABLES
+  // ============================================================
 
-    // ==========================================================
-    // STD 1 - MATHEMATICS - CHAPTER 1
-    // ==========================================================
-    10201: [
-      {
-        'id': 1020101,
-        'title': 'Numbers - Practice Quiz',
-        'description': 'Practice basic number concepts.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1020102,
-        'title': 'Numbers - Challenge Quiz',
-        'description': 'Challenge yourself with numbers.',
-        'questions': 20,
-        'duration': 15,
-        'difficulty': 'Medium',
-      },
-      {
-        'id': 1020103,
-        'title': 'Numbers - Final Test',
-        'description': 'Complete assessment of the chapter.',
-        'questions': 30,
-        'duration': 25,
-        'difficulty': 'Hard',
-      },
-    ],
+  List<Map<String, dynamic>> quizzes = [];
 
-    // ==========================================================
-    // STD 1 - MATHEMATICS - CHAPTER 2
-    // ==========================================================
-    10202: [
-      {
-        'id': 1020201,
-        'title': 'Addition - Practice Quiz',
-        'description': 'Practice addition questions.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1020202,
-        'title': 'Addition - Quick Test',
-        'description': 'Quick addition assessment.',
-        'questions': 20,
-        'duration': 15,
-        'difficulty': 'Medium',
-      },
-    ],
+  bool isLoading = true;
+  String? errorMessage;
 
-    // ==========================================================
-    // STD 1 - SCIENCE / EVS
-    // ==========================================================
-    10301: [
-      {
-        'id': 1030101,
-        'title': 'My Family - Practice Quiz',
-        'description': 'Practice questions from this chapter.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1030102,
-        'title': 'My Family - Revision Test',
-        'description': 'Revise the complete chapter.',
-        'questions': 20,
-        'duration': 15,
-        'difficulty': 'Medium',
-      },
-    ],
+  // ============================================================
+  // INIT
+  // ============================================================
 
-    // ==========================================================
-    // STD 1 - GUJARATI
-    // ==========================================================
-    10401: [
-      {
-        'id': 1040101,
-        'title': 'સ્વર અને વ્યંજન - Quiz',
-        'description': 'પ્રકરણ આધારિત પ્રશ્નોનો અભ્યાસ કરો.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 1040102,
-        'title': 'સ્વર અને વ્યંજન - Test',
-        'description': 'તમારી તૈયારી ચકાસો.',
-        'questions': 20,
-        'duration': 15,
-        'difficulty': 'Medium',
-      },
-    ],
+  @override
+  void initState() {
+    super.initState();
 
-    // ==========================================================
-    // STD 3 - ENGLISH - CHAPTER 1
-    // ==========================================================
-    30101: [
-      {
-        'id': 3010101,
-        'title': 'The Magic Garden - Practice',
-        'description': 'Practice questions from the chapter.',
-        'questions': 10,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 3010102,
-        'title': 'The Magic Garden - Test',
-        'description': 'Test your chapter preparation.',
-        'questions': 25,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-    ],
+    _fetchQuizzes();
+  }
 
-    // ==========================================================
-    // STD 3 - MATHEMATICS - CHAPTER 1
-    // ==========================================================
-    30201: [
-      {
-        'id': 3020101,
-        'title': 'Numbers - Practice',
-        'description': 'Practice questions about numbers.',
-        'questions': 15,
-        'duration': 10,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 3020102,
-        'title': 'Numbers - Challenge',
-        'description': 'Challenge yourself with numbers.',
-        'questions': 25,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-    ],
+  // ============================================================
+  // FETCH QUIZZES
+  // ============================================================
 
-    // ==========================================================
-    // STD 3 - SCIENCE - CHAPTER 1
-    // ==========================================================
-    30301: [
-      {
-        'id': 3030101,
-        'title': 'Living and Non-Living Things - Quiz',
-        'description': 'Test your understanding of living things.',
-        'questions': 15,
-        'duration': 15,
-        'difficulty': 'Easy',
-      },
-      {
-        'id': 3030102,
-        'title': 'Living Things - Final Test',
-        'description': 'Complete chapter assessment.',
-        'questions': 30,
-        'duration': 25,
-        'difficulty': 'Medium',
-      },
-    ],
+  Future<void> _fetchQuizzes() async {
+    if (!mounted) return;
 
-    // ==========================================================
-    // STD 10 - MATHEMATICS - CHAPTER 1
-    // ==========================================================
-    100201: [
-      {
-        'id': 10020101,
-        'title': 'Real Numbers - Practice Test',
-        'description': 'Practice important concepts from the chapter.',
-        'questions': 20,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-      {
-        'id': 10020102,
-        'title': 'Real Numbers - Board Preparation',
-        'description': 'Important questions for exam preparation.',
-        'questions': 30,
-        'duration': 30,
-        'difficulty': 'Hard',
-      },
-      {
-        'id': 10020103,
-        'title': 'Real Numbers - Mega Test',
-        'description': 'Complete chapter assessment.',
-        'questions': 50,
-        'duration': 45,
-        'difficulty': 'Hard',
-      },
-    ],
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
 
-    // ==========================================================
-    // STD 10 - SCIENCE - CHAPTER 1
-    // ==========================================================
-    100301: [
-      {
-        'id': 10030101,
-        'title': 'Chemical Reactions - Practice',
-        'description': 'Practice questions from the chapter.',
-        'questions': 20,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-      {
-        'id': 10030102,
-        'title': 'Chemical Reactions - Test',
-        'description': 'Test your complete preparation.',
-        'questions': 30,
-        'duration': 30,
-        'difficulty': 'Hard',
-      },
-    ],
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/quizzes.php?chapter_id=${widget.chapterId}',
+      );
 
-    // ==========================================================
-    // STD 11 - PHYSICS - CHAPTER 1
-    // ==========================================================
-    110101: [
-      {
-        'id': 11010101,
-        'title': 'Physical World - Practice',
-        'description': 'Practice important concepts.',
-        'questions': 20,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-      {
-        'id': 11010102,
-        'title': 'Physical World - Test',
-        'description': 'Test your understanding of the chapter.',
-        'questions': 30,
-        'duration': 30,
-        'difficulty': 'Hard',
-      },
-    ],
+      final response = await http.get(uri);
 
-    // ==========================================================
-    // STD 12 - PHYSICS - CHAPTER 1
-    // ==========================================================
-    120101: [
-      {
-        'id': 12010101,
-        'title': 'Electric Charges - Practice',
-        'description': 'Practice important concepts and questions.',
-        'questions': 20,
-        'duration': 20,
-        'difficulty': 'Medium',
-      },
-      {
-        'id': 12010102,
-        'title': 'Electric Charges - Final Test',
-        'description': 'Complete chapter assessment.',
-        'questions': 40,
-        'duration': 40,
-        'difficulty': 'Hard',
-      },
-    ],
-  };
+      if (response.statusCode != 200) {
+        throw Exception('Server returned status code ${response.statusCode}');
+      }
+
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('Invalid API response format.');
+      }
+
+      final bool success = decoded['success'] == true;
+
+      if (!success) {
+        throw Exception(
+          decoded['message']?.toString() ?? 'Unable to fetch quizzes.',
+        );
+      }
+
+      final dynamic data = decoded['data'];
+
+      if (data is! List) {
+        throw Exception('Invalid quiz data received from API.');
+      }
+
+      final List<Map<String, dynamic>> fetchedQuizzes = [];
+
+      for (final item in data) {
+        if (item is Map) {
+          fetchedQuizzes.add(Map<String, dynamic>.from(item));
+        }
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        quizzes = fetchedQuizzes;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        quizzes = [];
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
-    final quizzes = quizzesByChapter[chapterId] ?? [];
-
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FB),
 
+      // ==========================================================
+      // APP BAR
+      // ==========================================================
       appBar: AppBar(
         backgroundColor: const Color(0xFFF7F7FB),
         elevation: 0,
         scrolledUnderElevation: 0,
+
         title: Text(
-          chapterName,
+          widget.chapterName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
         ),
       ),
 
-      body: SafeArea(
-        child: quizzes.isEmpty
-            ? const Center(
-                child: Text(
-                  'No quizzes available.',
-                  style: TextStyle(fontSize: 15, color: Colors.grey),
+      // ==========================================================
+      // BODY
+      // ==========================================================
+      body: SafeArea(child: _buildBody()),
+    );
+  }
+
+  // ============================================================
+  // BUILD BODY
+  // ============================================================
+
+  Widget _buildBody() {
+    // ------------------------------------------------------------
+    // LOADING
+    // ------------------------------------------------------------
+
+    if (isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF5B4BDB)),
+      );
+    }
+
+    // ------------------------------------------------------------
+    // ERROR
+    // ------------------------------------------------------------
+
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEBEE),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-                itemCount: quizzes.length,
-                separatorBuilder: (context, index) {
-                  return const SizedBox(height: 14);
-                },
-                itemBuilder: (context, index) {
-                  final quiz = quizzes[index];
-
-                  return _QuizCard(
-                    quiz: quiz,
-                    onTap: () {
-                      final quizId = quiz['id'];
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => QuizDetailsPage(
-                            quizId: quizId,
-                            quizTitle: quiz['title'],
-                            description: quiz['description'],
-                            questions: quiz['questions'],
-                            duration: quiz['duration'],
-                            difficulty: quiz['difficulty'],
-                            chapterId: chapterId,
-                            chapterName: chapterName,
-                            subjectId: subjectId,
-                            subjectName: subjectName,
-                            standardId: standardId,
-                            standardName: standardName,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+                child: const Icon(
+                  Icons.error_outline_rounded,
+                  color: Color(0xFFC62828),
+                  size: 36,
+                ),
               ),
+
+              const SizedBox(height: 18),
+
+              const Text(
+                'Unable to load quizzes',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF222222),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: _fetchQuizzes,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B4BDB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ------------------------------------------------------------
+    // EMPTY
+    // ------------------------------------------------------------
+
+    if (quizzes.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8E5FF),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Icon(
+                  Icons.quiz_outlined,
+                  color: Color(0xFF5B4BDB),
+                  size: 36,
+                ),
+              ),
+
+              const SizedBox(height: 18),
+
+              const Text(
+                'No quizzes available.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF333333),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                'There are no active quizzes for this chapter yet.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ------------------------------------------------------------
+    // QUIZ LIST
+    // ------------------------------------------------------------
+
+    return RefreshIndicator(
+      color: const Color(0xFF5B4BDB),
+      onRefresh: _fetchQuizzes,
+
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+
+        itemCount: quizzes.length,
+
+        separatorBuilder: (context, index) {
+          return const SizedBox(height: 14);
+        },
+
+        itemBuilder: (context, index) {
+          final quiz = quizzes[index];
+
+          return _QuizCard(
+            quiz: quiz,
+
+            onTap: () {
+              _openQuizDetails(quiz);
+            },
+          );
+        },
       ),
     );
+  }
+
+  // ============================================================
+  // OPEN QUIZ DETAILS
+  // ============================================================
+
+  void _openQuizDetails(Map<String, dynamic> quiz) {
+    final int quizId = _toInt(quiz['id']);
+
+    final String title = quiz['title']?.toString() ?? 'Quiz';
+
+    final String description = quiz['description']?.toString() ?? '';
+
+    final int questions = _toInt(quiz['questions']);
+
+    final int duration = _toInt(quiz['duration']);
+
+    final String difficulty = quiz['difficulty']?.toString() ?? 'Easy';
+    print('Opening quiz details for chapter ID: ${widget.chapterId}, quiz ID: $quizId');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => QuizDetailsPage(
+          quizId: quizId,
+          quizTitle: title,
+          description: description,
+          questions: questions,
+          duration: duration,
+          difficulty: difficulty,
+
+          chapterId: widget.chapterId,
+          chapterName: widget.chapterName,
+
+          subjectId: widget.subjectId,
+          subjectName: widget.subjectName,
+
+          standardId: widget.standardId,
+          standardName: widget.standardName,
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // INTEGER CONVERSION
+  // ============================================================
+
+  int _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+
+    if (value is double) {
+      return value.toInt();
+    }
+
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }
 
@@ -419,6 +390,10 @@ class _QuizCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const _QuizCard({required this.quiz, required this.onTap});
+
+  // ============================================================
+  // DIFFICULTY COLOR
+  // ============================================================
 
   Color _getDifficultyColor(String difficulty) {
     switch (difficulty) {
@@ -436,13 +411,27 @@ class _QuizCard extends StatelessWidget {
     }
   }
 
+  // ============================================================
+  // BUILD
+  // ============================================================
+
   @override
   Widget build(BuildContext context) {
-    final String difficulty = quiz['difficulty'] as String;
+    final String difficulty = quiz['difficulty']?.toString() ?? 'Easy';
+
     final Color difficultyColor = _getDifficultyColor(difficulty);
+
+    final String title = quiz['title']?.toString() ?? 'Quiz';
+
+    final String description = quiz['description']?.toString() ?? '';
+
+    final int questions = _toInt(quiz['questions']);
+
+    final int duration = _toInt(quiz['duration']);
 
     return InkWell(
       onTap: onTap,
+
       borderRadius: BorderRadius.circular(20),
 
       child: Container(
@@ -469,6 +458,7 @@ class _QuizCard extends StatelessWidget {
               spreadRadius: 0,
               offset: const Offset(0, 6),
             ),
+
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 3,
@@ -488,6 +478,7 @@ class _QuizCard extends StatelessWidget {
             // ==================================================
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
               children: [
                 Container(
                   width: 48,
@@ -535,7 +526,7 @@ class _QuizCard extends StatelessWidget {
             // TITLE
             // ==================================================
             Text(
-              quiz['title'],
+              title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
 
@@ -552,7 +543,7 @@ class _QuizCard extends StatelessWidget {
             // DESCRIPTION
             // ==================================================
             Text(
-              quiz['description'],
+              description,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
 
@@ -575,16 +566,16 @@ class _QuizCard extends StatelessWidget {
                 const SizedBox(width: 5),
 
                 Text(
-                  '${quiz['questions']} Questions',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                    '$questions Questions',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
 
-                  style: const TextStyle(
-                    color: Color(0xFF555555),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    style: const TextStyle(
+                      color: Color(0xFF555555),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
 
                 const SizedBox(width: 12),
 
@@ -593,20 +584,22 @@ class _QuizCard extends StatelessWidget {
                 const SizedBox(width: 5),
 
                 Text(
-                  '${quiz['duration']} Minutes',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                    '$duration Minutes',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
 
-                  style: const TextStyle(
-                    color: Color(0xFF555555),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    style: const TextStyle(
+                      color: Color(0xFF555555),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
 
                 const Spacer(),
 
-                // Arrow Button
+                // ==================================================
+                // ARROW
+                // ==================================================
                 SizedBox(
                   width: 32,
                   height: 32,
@@ -623,5 +616,21 @@ class _QuizCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // ============================================================
+  // INTEGER CONVERSION
+  // ============================================================
+
+  int _toInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+
+    if (value is double) {
+      return value.toInt();
+    }
+
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }

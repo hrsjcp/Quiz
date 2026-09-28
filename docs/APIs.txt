@@ -17,7 +17,18 @@ GET  /api/v1/chapters.php?subject_id=2
 http://10.72.123.158:8080/quiz_api/api/v1/chapters.php?subject_id=303
 
 GET  /api/v1/quizzes.php?chapter_id=5
+http://10.72.123.158:8080/quiz_api/api/v1/quizzes.php?standard_id=1
+http://10.72.123.158:8080/quiz_api/api/v1/quizzes.php?subject_id=1
+http://10.72.123.158:8080/quiz_api/api/v1/quizzes.php?chapter_id=1
+http://10.72.123.158:8080/quiz_api/api/v1/quizzes.php?standard_id=1&subject_id=303&chapter_id=123
+
 GET  /api/v1/quiz-details.php?id=1
+
+
 GET  /api/v1/newly-launched.php
+http://10.72.123.158:8080/quiz_api/api/v1/newly-launched.php
+
 GET  /api/v1/questions.php?quiz_id=1
+
+
 POST /api/v1/submit-quiz.php
