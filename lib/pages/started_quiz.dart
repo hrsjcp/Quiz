@@ -4,11 +4,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../utils/api_constants.dart';
+import 'test_result.dart';
 
 class StartedQuizPage extends StatefulWidget {
   final int quizId;
   final String quizTitle;
   final int chapterId;
+  final String chapterName;
+  final String subjectName;
   final String difficulty;
   final int questions;
   final int duration;
@@ -18,6 +21,8 @@ class StartedQuizPage extends StatefulWidget {
     required this.quizId,
     required this.quizTitle,
     required this.chapterId,
+    required this.chapterName,
+    required this.subjectName,
     required this.difficulty,
     required this.questions,
     required this.duration,
@@ -360,83 +365,284 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   // ================================================================
   // SUBMIT CONFIRMATION
   // ================================================================
+  // ================================================================
+  // SUBMIT CONFIRMATION ICON
+  // ================================================================
+
+  Widget _buildSubmitConfirmationIcon() {
+    return SizedBox(
+      width: 92,
+      height: 92,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // ----------------------------------------------------------
+          // PINK CIRCLE
+          // ----------------------------------------------------------
+          Container(
+            width: 92,
+            height: 92,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFE8EE),
+              shape: BoxShape.circle,
+            ),
+          ),
+
+          // ----------------------------------------------------------
+          // DOCUMENT ICON
+          // ----------------------------------------------------------
+          Center(
+            child: Icon(
+              Icons.description_outlined,
+              size: 58,
+              color: const Color(0xFFF04462),
+            ),
+          ),
+
+          // ----------------------------------------------------------
+          // WARNING BADGE
+          // ----------------------------------------------------------
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFA500),
+                shape: BoxShape.circle,
+              ),
+              child: const Center(
+                child: Text(
+                  '!',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // SUBMIT CONFIRMATION
+  // ================================================================
 
   void _showSubmitConfirmation() {
-    final answered = _selectedAnswers.where((answer) => answer != null).length;
+    final int answered = _selectedAnswers
+        .where((answer) => answer != null)
+        .length;
 
-    final unanswered = _quizQuestions.length - answered;
+    final int unanswered = _quizQuestions.length - answered;
 
     showDialog(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.60),
       builder: (dialogContext) {
-        return AlertDialog(
+        return Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 28,
+            vertical: 24,
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
-            children: [
-              Icon(
-                Icons.assignment_turned_in_outlined,
-                color: Color(0xFF5B4BDB),
-                size: 28,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Submit Quiz?',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            unanswered > 0
-                ? 'You have $unanswered unanswered '
-                      'question${unanswered == 1 ? '' : 's'}.\n\n'
-                      'Are you sure you want to submit the quiz?'
-                : 'You have answered all questions.\n\n'
-                      'Are you sure you want to submit the quiz?',
-            style: const TextStyle(fontSize: 14, height: 1.5),
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          actions: [
-            OutlinedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF5B4BDB),
-                side: const BorderSide(color: Color(0xFF5B4BDB)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ==================================================
+                  // ICON
+                  // ==================================================
+                  _buildSubmitConfirmationIcon(),
 
-                _submitQuiz();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5B4BDB),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Submit Quiz',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                  const SizedBox(height: 14),
+
+                  // ==================================================
+                  // TITLE
+                  // ==================================================
+                  const Text(
+                    'Submit Test?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF101A35),
+                      height: 1.1,
+                    ),
+                  ),
+
+                  const SizedBox(height: 9),
+
+                  // ==================================================
+                  // DESCRIPTION
+                  // ==================================================
+                  const Text(
+                    'Are you sure you want to submit this test?\n'
+                    'You will not be able to change your\n'
+                    'answers after submission.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF65718C),
+                      height: 1.4,
+                    ),
+                  ),
+
+                  const SizedBox(height: 17),
+
+                  // ==================================================
+                  // STATISTICS
+                  // ==================================================
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4F8FF),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        // QUESTIONS
+                        Expanded(
+                          child: _SubmitStatItem(
+                            icon: Icons.description_outlined,
+                            iconBackground: const Color(0xFFE5F0FF),
+                            iconColor: const Color(0xFF1769E0),
+                            value: '${_quizQuestions.length}',
+                            label: 'Questions',
+                          ),
+                        ),
+
+                        Container(
+                          width: 1,
+                          height: 50,
+                          color: const Color(0xFFD7E2F5),
+                        ),
+
+                        // ANSWERED
+                        Expanded(
+                          child: _SubmitStatItem(
+                            icon: Icons.check_circle_outline_rounded,
+                            iconBackground: const Color(0xFFE0FAF0),
+                            iconColor: const Color(0xFF0DA56B),
+                            value: '$answered',
+                            label: 'Answered',
+                          ),
+                        ),
+
+                        Container(
+                          width: 1,
+                          height: 50,
+                          color: const Color(0xFFD7E2F5),
+                        ),
+
+                        // NOT ANSWERED
+                        Expanded(
+                          child: _SubmitStatItem(
+                            icon: Icons.description_outlined,
+                            iconBackground: const Color(0xFFFFE9EE),
+                            iconColor: const Color(0xFFF04462),
+                            value: '$unanswered',
+                            label: 'Not Answered',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 17),
+
+                  // ==================================================
+                  // BUTTONS
+                  // ==================================================
+                  Row(
+                    children: [
+                      // CANCEL
+                      Expanded(
+                        child: SizedBox(
+                          height: 47,
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF1769E0),
+                              backgroundColor: Colors.white,
+                              side: const BorderSide(
+                                color: Color(0xFF1769E0),
+                                width: 1.3,
+                              ),
+                              elevation: 0,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      // YES SUBMIT
+                      Expanded(
+                        child: SizedBox(
+                          height: 47,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                              _submitQuiz();
+                            },
+                            icon: const Icon(Icons.send_rounded, size: 18),
+                            label: const Text(
+                              'Yes, Submit',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF1769E0),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         );
       },
     );
@@ -524,9 +730,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
       // -------------------------------------------------------------
       final response = await http
           .post(
-            Uri.parse(
-              '$baseUrl/submit-quiz.php',
-            ),
+            Uri.parse('$baseUrl/submit-quiz.php'),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -623,11 +827,43 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
       // -------------------------------------------------------------
       if (!mounted) return;
 
-      _showResultDialog(
-        correct: correct,
-        wrong: wrong,
-        unanswered: serverUnanswered,
-        autoSubmitted: autoSubmit,
+      // =============================================================
+      // CALCULATE TIME TAKEN
+      // =============================================================
+
+      final int totalDurationSeconds = widget.duration * 60;
+
+      final int timeTakenSeconds = totalDurationSeconds - _remainingSeconds;
+
+      // =============================================================
+      // OPEN RESULT PAGE
+      // =============================================================
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TestResultPage(
+            quizId: widget.quizId,
+            quizTitle: widget.quizTitle,
+
+            chapterId: widget.chapterId,
+            chapterName: widget.chapterName,
+
+            subjectName: widget.subjectName,
+
+            totalQuestions: _quizQuestions.length,
+
+            correct: correct,
+            wrong: wrong,
+            unanswered: serverUnanswered,
+
+            timeTakenSeconds: timeTakenSeconds.clamp(0, totalDurationSeconds),
+
+            totalDurationMinutes: widget.duration,
+          ),
+        ),
       );
     } on TimeoutException {
       // -------------------------------------------------------------
@@ -1393,6 +1629,81 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
           ],
         );
       },
+    );
+  }
+}
+
+// ====================================================================
+// SUBMIT STAT ITEM
+// ====================================================================
+
+class _SubmitStatItem extends StatelessWidget {
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String value;
+  final String label;
+
+  const _SubmitStatItem({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ------------------------------------------------------------
+        // ICON
+        // ------------------------------------------------------------
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: iconBackground,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 22, color: iconColor),
+        ),
+
+        const SizedBox(height: 7),
+
+        // ------------------------------------------------------------
+        // VALUE
+        // ------------------------------------------------------------
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF101A35),
+          ),
+        ),
+
+        const SizedBox(height: 2),
+
+        // ------------------------------------------------------------
+        // LABEL
+        // ------------------------------------------------------------
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF65718C),
+          ),
+        ),
+      ],
     );
   }
 }

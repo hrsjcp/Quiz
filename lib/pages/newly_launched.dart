@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../utils/api_constants.dart';
 
 import '../widgets/new_feature_card.dart';
 import 'quiz_details.dart';
@@ -14,12 +15,14 @@ class NewlyLaunchedPage extends StatefulWidget {
 }
 
 class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
+  static const String baseUrl = ApiConstants.baseUrl;
+
   // ================================================================
   // API URL
   // ================================================================
 
   static const String apiUrl =
-      'http://10.72.123.158:8080/quiz_api/api/v1/newly-launched.php';
+      '$baseUrl/newly-launched.php';
 
   // ================================================================
   // VARIABLES
