@@ -8,6 +8,7 @@ import 'standards.dart';
 import 'subjects.dart';
 import 'newly_launched.dart';
 import 'quiz_details.dart';
+import 'profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -325,7 +326,10 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           GestureDetector(
             onTap: () {
-              // Profile functionality later.
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
+              );
             },
             child: Container(
               width: 48,
