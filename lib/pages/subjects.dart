@@ -269,9 +269,9 @@ class _SubjectsPageState extends State<SubjectsPage> {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'Subjects',
+                  widget.standardName,
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -280,9 +280,9 @@ class _SubjectsPageState extends State<SubjectsPage> {
                   ),
                 ),
 
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
 
-                Text(
+                const Text(
                   'Choose a subject to start learning',
                   style: TextStyle(
                     fontSize: 13,

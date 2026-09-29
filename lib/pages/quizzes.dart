@@ -305,7 +305,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Container(
-        height: 44,
+        height: 50,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -321,18 +321,18 @@ class _QuizzesPageState extends State<QuizzesPage> {
         child: TextField(
           controller: _searchController,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             color: Color(0xFF101A35),
             fontWeight: FontWeight.w500,
           ),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'Search quizzes...',
-            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF8A94A8)),
+            hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF8A94A8)),
 
             prefixIcon: const Icon(
               Icons.search_rounded,
-              size: 21,
+              size: 25,
               color: Color(0xFF1769E0),
             ),
 
@@ -353,7 +353,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
 
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
-              vertical: 12,
+              vertical: 10,
             ),
           ),
         ),
