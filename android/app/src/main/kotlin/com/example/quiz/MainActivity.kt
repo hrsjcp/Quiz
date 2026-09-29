@@ -1,4 +1,4 @@
-package com.example.quiz
+package com.hrsjp.bhanatar
 
 import io.flutter.embedding.android.FlutterActivity
 

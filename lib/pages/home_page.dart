@@ -1,13 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import '../utils/api_constants.dart';
+import '../widgets/home_banners.dart';
 
 import 'standards.dart';
 import 'subjects.dart';
 import 'newly_launched.dart';
 import 'quiz_details.dart';
+import 'profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,11 +22,24 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   static const String baseUrl = ApiConstants.baseUrl;
+
   // ================================================================
   // API
   // ================================================================
 
   static const String standardsApiUrl = '$baseUrl/standards.php';
+
+  // ================================================================
+  // BANNER CAROUSEL
+  // ================================================================
+
+  final PageController _bannerController = PageController();
+
+  Timer? _bannerTimer;
+
+  int _currentBanner = 0;
+
+  static const int _bannerCount = 3;
 
   // ================================================================
   // STANDARD STATE
@@ -109,6 +126,32 @@ class _HomePageState extends State<HomePage> {
     super.initState();
 
     _loadStandards();
+
+    _startBannerTimer();
+  }
+
+  // ================================================================
+  // START BANNER TIMER
+  // ================================================================
+
+  void _startBannerTimer() {
+    _bannerTimer?.cancel();
+
+    _bannerTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
+      if (!_bannerController.hasClients) return;
+
+      int nextPage = _currentBanner + 1;
+
+      if (nextPage >= _bannerCount) {
+        nextPage = 0;
+      }
+
+      _bannerController.animateToPage(
+        nextPage,
+        duration: const Duration(milliseconds: 1000),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   // ================================================================
@@ -181,7 +224,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFD),
-
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _loadStandards,
@@ -207,9 +249,44 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 16),
 
                 // ====================================================
-                // NEWLY LAUNCHED
+                // HOME BANNER CAROUSEL
                 // ====================================================
-                _buildNewlyLaunchedBanner(context),
+                SizedBox(
+                  height: 180,
+                  child: PageView(
+                    controller: _bannerController,
+                    onPageChanged: (index) {
+                      if (!mounted) return;
+
+                      setState(() {
+                        _currentBanner = index;
+                      });
+                    },
+                    children: [
+                      // ------------------------------------------------
+                      // NEWLY LAUNCHED
+                      // ------------------------------------------------
+                      buildNewlyLaunchedBanner(context),
+
+                      // ------------------------------------------------
+                      // PREMIUM SUBSCRIPTION
+                      // ------------------------------------------------
+                      buildPremiumSubscriptionBanner(context),
+
+                      // ------------------------------------------------
+                      // DAILY CHALLENGE
+                      // ------------------------------------------------
+                      buildDailyChallengeBanner(context),
+                    ],
+                  ),
+                ),
+
+                // ====================================================
+                // CAROUSEL DOTS
+                // ====================================================
+                const SizedBox(height: 8),
+
+                _buildBannerIndicators(),
 
                 const SizedBox(height: 20),
 
@@ -230,6 +307,37 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // ================================================================
+  // BANNER INDICATORS
+  // ================================================================
+
+  Widget _buildBannerIndicators() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [_buildBannerDot(0), _buildBannerDot(1), _buildBannerDot(2)],
+    );
+  }
+
+  // ================================================================
+  // SINGLE BANNER DOT
+  // ================================================================
+
+  Widget _buildBannerDot(int index) {
+    final bool active = _currentBanner == index;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      width: active ? 18 : 6,
+      height: 6,
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFF5B4BDB) : const Color(0xFFD5D8E2),
+        borderRadius: BorderRadius.circular(10),
       ),
     );
   }
@@ -325,7 +433,10 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           GestureDetector(
             onTap: () {
-              // Profile functionality later.
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
+              );
             },
             child: Container(
               width: 48,
@@ -412,274 +523,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // ================================================================
-  // NEWLY LAUNCHED BANNER
-  // ================================================================
-
-  Widget _buildNewlyLaunchedBanner(BuildContext context) {
-    void openNewlyLaunched() {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const NewlyLaunchedPage()),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GestureDetector(
-        onTap: openNewlyLaunched,
-        child: Container(
-          height: 180,
-          width: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF2227D8),
-                Color(0xFF4E2BE9),
-                Color(0xFFB54DEB),
-                Color(0xFFF08AE5),
-              ],
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x385541D9),
-                blurRadius: 15,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // ======================================================
-              // BACKGROUND CIRCLES
-              // ======================================================
-              Positioned(
-                right: -35,
-                bottom: -70,
-                child: Container(
-                  width: 180,
-                  height: 180,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-
-              Positioned(
-                right: 70,
-                bottom: -45,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-
-              // ======================================================
-              // DECORATIVE STARS
-              // ======================================================
-              const Positioned(
-                right: 150,
-                top: 30,
-                child: Icon(
-                  Icons.auto_awesome,
-                  color: Color(0xFFFFC96B),
-                  size: 20,
-                ),
-              ),
-
-              const Positioned(
-                right: 92,
-                top: 70,
-                child: Icon(
-                  Icons.auto_awesome,
-                  color: Color(0xFFFFD978),
-                  size: 12,
-                ),
-              ),
-
-              const Positioned(
-                right: 35,
-                top: 95,
-                child: Icon(
-                  Icons.star_rounded,
-                  color: Color(0xFFFFD46A),
-                  size: 15,
-                ),
-              ),
-
-              // ======================================================
-              // ROCKET
-              // ======================================================
-              Positioned(
-                right: 8,
-                bottom: 25,
-                child: Transform.rotate(
-                  angle: -0.35,
-                  child: Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.10),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.rocket_launch_rounded,
-                      size: 60,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-
-              // ======================================================
-              // TEXT + BUTTON
-              // ======================================================
-              Positioned(
-                left: 20,
-                top: 17,
-                right: 125,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // --------------------------------------------------
-                    // TITLE
-                    // --------------------------------------------------
-                    const Text(
-                      'Newly Launched',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        height: 1.0,
-                      ),
-                    ),
-
-                    const SizedBox(height: 2),
-
-                    const Text(
-                      'Quizzes',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        height: 1.0,
-                      ),
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    // --------------------------------------------------
-                    // DESCRIPTION
-                    // --------------------------------------------------
-                    const Text(
-                      'Explore latest quizzes and\n'
-                      'improve your knowledge',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        height: 1.25,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-
-                    const SizedBox(height: 9),
-
-                    // --------------------------------------------------
-                    // EXPLORE BUTTON
-                    // --------------------------------------------------
-                    Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(11),
-                      child: InkWell(
-                        onTap: openNewlyLaunched,
-                        borderRadius: BorderRadius.circular(11),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Text(
-                                'Explore Now',
-                                style: TextStyle(
-                                  color: Color(0xFF1942CC),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                color: Color(0xFF1942CC),
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ======================================================
-              // BOTTOM DOTS
-              // ======================================================
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 8,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _bannerDot(active: true),
-                    _bannerDot(active: false),
-                    _bannerDot(active: false),
-                    _bannerDot(active: false),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ================================================================
-  // BANNER DOT
-  // ================================================================
-
-  Widget _bannerDot({required bool active}) {
-    return Container(
-      width: active ? 15 : 8,
-      height: 8,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.white.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(10),
       ),
     );
   }
@@ -1041,6 +884,18 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     );
+  }
+
+  // ================================================================
+  // DISPOSE
+  // ================================================================
+
+  @override
+  void dispose() {
+    _bannerTimer?.cancel();
+    _bannerController.dispose();
+
+    super.dispose();
   }
 }
 

@@ -242,9 +242,9 @@ class _QuizzesPageState extends State<QuizzesPage> {
           children: [
             _buildHeader(),
 
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
 
-            _buildFilterTabs(),
+            _buildSearchField(),
 
             const SizedBox(height: 6),
 
@@ -255,10 +255,6 @@ class _QuizzesPageState extends State<QuizzesPage> {
     );
   }
 
-  // ============================================================
-  // HEADER
-  // ============================================================
-
   Widget _buildHeader() {
     return SizedBox(
       height: 54,
@@ -266,9 +262,6 @@ class _QuizzesPageState extends State<QuizzesPage> {
         padding: const EdgeInsets.symmetric(horizontal: 7),
         child: Row(
           children: [
-            // ------------------------------------------------------
-            // BACK
-            // ------------------------------------------------------
             SizedBox(
               width: 40,
               height: 40,
@@ -285,9 +278,6 @@ class _QuizzesPageState extends State<QuizzesPage> {
               ),
             ),
 
-            // ------------------------------------------------------
-            // TITLE
-            // ------------------------------------------------------
             Expanded(
               child: Center(
                 child: Text(
@@ -303,149 +293,72 @@ class _QuizzesPageState extends State<QuizzesPage> {
               ),
             ),
 
-            // ------------------------------------------------------
-            // SEARCH
-            // ------------------------------------------------------
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                onPressed: _showSearchField,
-                icon: const Icon(
-                  Icons.search_rounded,
-                  size: 26,
-                  color: Color(0xFF101A35),
-                ),
-              ),
-            ),
+            // Keeps the title visually centered.
+            const SizedBox(width: 40),
           ],
         ),
       ),
     );
   }
 
-  // ============================================================
-  // SEARCH
-  // ============================================================
-
-  void _showSearchField() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            14,
-            14,
-            14,
-            MediaQuery.of(context).viewInsets.bottom + 14,
+  Widget _buildSearchField() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Container(
+        height: 44,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE1E6EF), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.025),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: TextField(
+          controller: _searchController,
+          style: const TextStyle(
+            fontSize: 13,
+            color: Color(0xFF101A35),
+            fontWeight: FontWeight.w500,
           ),
-          child: TextField(
-            controller: _searchController,
-            autofocus: true,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF101A35)),
-            decoration: InputDecoration(
-              hintText: 'Search quizzes...',
-              hintStyle: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF7A8499),
-              ),
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                size: 20,
-                color: Color(0xFF1769E0),
-              ),
-              suffixIcon: IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                },
-                icon: const Icon(Icons.close_rounded, size: 19),
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF5F7FB),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Search quizzes...',
+            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF8A94A8)),
+
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              size: 21,
+              color: Color(0xFF1769E0),
+            ),
+
+            suffixIcon: searchText.isNotEmpty
+                ? IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                    },
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 19,
+                      color: Color(0xFF65728A),
+                    ),
+                  )
+                : null,
+
+            border: InputBorder.none,
+
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
             ),
           ),
-        );
-      },
-    );
-  }
-
-  // ============================================================
-  // FILTER TABS
-  // ============================================================
-
-  Widget _buildFilterTabs() {
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: filters.length,
-        separatorBuilder: (_, __) {
-          return const SizedBox(width: 7);
-        },
-        itemBuilder: (context, index) {
-          final bool selected = selectedFilter == index;
-
-          return InkWell(
-            onTap: () {
-              setState(() {
-                selectedFilter = index;
-              });
-            },
-            borderRadius: BorderRadius.circular(24),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: _filterWidth(index),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected
-                    ? const Color(0xFF1769E0)
-                    : const Color(0xFFEFF2F7),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Text(
-                filters[index],
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : const Color(0xFF18233D),
-                ),
-              ),
-            ),
-          );
-        },
+        ),
       ),
     );
-  }
-
-  // ============================================================
-  // FILTER WIDTH
-  // ============================================================
-
-  double _filterWidth(int index) {
-    switch (index) {
-      case 0:
-        return 92;
-      case 1:
-        return 92;
-      case 2:
-        return 104;
-      case 3:
-        return 110;
-      default:
-        return 92;
-    }
   }
 
   // ============================================================
