@@ -121,6 +121,8 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
                     builder: (context) => StartedQuizPage(
                       quizId: widget.quizId,
                       quizTitle: widget.quizTitle,
+                      chapterId: widget.chapterId,
+                      difficulty: widget.difficulty,
                       questions: widget.questions,
                       duration: widget.duration,
                     ),

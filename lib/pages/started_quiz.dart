@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import '../utils/api_constants.dart';
 
 class StartedQuizPage extends StatefulWidget {
   final int quizId;
   final String quizTitle;
+  final int chapterId;
+  final String difficulty;
   final int questions;
   final int duration;
 
@@ -12,6 +17,8 @@ class StartedQuizPage extends StatefulWidget {
     super.key,
     required this.quizId,
     required this.quizTitle,
+    required this.chapterId,
+    required this.difficulty,
     required this.questions,
     required this.duration,
   });
@@ -22,40 +29,19 @@ class StartedQuizPage extends StatefulWidget {
 
 class _StartedQuizPageState extends State<StartedQuizPage> {
   // ================================================================
-  // SAMPLE QUESTIONS
-  // Replace this later with API/database questions.
+  // API
   // ================================================================
 
-  final List<Map<String, dynamic>> _quizQuestions = [
-    {
-      'question': 'Which language is primarily used to develop Flutter apps?',
-      'options': ['Java', 'Dart', 'Kotlin', 'Swift'],
-      'answer': 1,
-    },
-    {
-      'question':
-          'Which widget is commonly used for a scrollable list in Flutter?',
-      'options': ['Column', 'Container', 'ListView', 'Stack'],
-      'answer': 2,
-    },
-    {
-      'question':
-          'Which keyword is used to create an immutable variable in Dart?',
-      'options': ['var', 'final', 'dynamic', 'static'],
-      'answer': 1,
-    },
-    {
-      'question':
-          'Which method is called when a StatefulWidget is initialized?',
-      'options': ['build()', 'dispose()', 'initState()', 'createState()'],
-      'answer': 2,
-    },
-    {
-      'question': 'Which widget provides Material Design functionality?',
-      'options': ['MaterialApp', 'Scaffold', 'Container', 'SizedBox'],
-      'answer': 0,
-    },
-  ];
+  static const String baseUrl = ApiConstants.baseUrl;
+
+  // ================================================================
+  // QUESTIONS
+  // ================================================================
+
+  List<Map<String, dynamic>> _quizQuestions = [];
+
+  bool _isLoadingQuestions = true;
+  String? _questionError;
 
   // ================================================================
   // STATE
@@ -79,13 +65,177 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   void initState() {
     super.initState();
 
-    // Create answer list based on actual questions.
-    _selectedAnswers = List<int?>.filled(_quizQuestions.length, null);
-
     // Convert minutes into seconds.
     _remainingSeconds = widget.duration * 60;
 
-    _startTimer();
+    // Load questions from API.
+    _loadQuestions();
+  }
+
+  // ================================================================
+  // LOAD QUESTIONS FROM API
+  // ================================================================
+
+  Future<void> _loadQuestions() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingQuestions = true;
+      _questionError = null;
+    });
+
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/questions.php'
+        '?chapter_id=${widget.chapterId}'
+        '&difficulty=${Uri.encodeQueryComponent(widget.difficulty.toLowerCase())}'
+        '&limit=${widget.questions}',
+      );
+
+      debugPrint('==============================================');
+      debugPrint('Questions API Request');
+      debugPrint('==============================================');
+      debugPrint('URL: $uri');
+      debugPrint('Quiz ID: ${widget.quizId}');
+      debugPrint('Chapter ID: ${widget.chapterId}');
+      debugPrint('Difficulty: ${widget.difficulty}');
+      debugPrint('Requested Questions: ${widget.questions}');
+      debugPrint('Duration: ${widget.duration} minutes');
+      debugPrint('==============================================');
+
+      final response = await http
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+
+      debugPrint('Questions API Status: ${response.statusCode}');
+      debugPrint('Questions API Response: ${response.body}');
+
+      if (response.statusCode != 200) {
+        throw Exception('Server returned status code ${response.statusCode}.');
+      }
+
+      final dynamic decodedResponse = jsonDecode(response.body);
+
+      if (decodedResponse is! Map<String, dynamic>) {
+        throw Exception('Invalid response received from questions API.');
+      }
+
+      final bool success = decodedResponse['success'] == true;
+
+      if (!success) {
+        throw Exception(
+          decodedResponse['message']?.toString() ?? 'Unable to load questions.',
+        );
+      }
+
+      final dynamic data = decodedResponse['data'];
+
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid data received from questions API.');
+      }
+
+      final dynamic apiQuestions = data['questions'];
+
+      if (apiQuestions is! List) {
+        throw Exception('Questions data is missing or invalid.');
+      }
+
+      if (apiQuestions.isEmpty) {
+        throw Exception(
+          'No questions available for the selected chapter and difficulty.',
+        );
+      }
+
+      // ============================================================
+      // Convert API response into the format used by this page.
+      // ============================================================
+
+      final List<Map<String, dynamic>> loadedQuestions = [];
+
+      for (final item in apiQuestions) {
+        if (item is! Map) {
+          continue;
+        }
+
+        final String questionTitle = item['question_title']?.toString() ?? '';
+
+        final String option1 = item['option1']?.toString() ?? '';
+
+        final String option2 = item['option2']?.toString() ?? '';
+
+        final String option3 = item['option3']?.toString() ?? '';
+
+        final String option4 = item['option4']?.toString() ?? '';
+
+        if (questionTitle.isEmpty) {
+          continue;
+        }
+
+        loadedQuestions.add({
+          'id': item['id'],
+          'chapter_id': item['chapter_id'],
+          'difficulty': item['difficulty'],
+
+          // Used by existing UI.
+          'question': questionTitle,
+
+          // Used by existing UI.
+          'options': [option1, option2, option3, option4],
+        });
+      }
+
+      if (loadedQuestions.isEmpty) {
+        throw Exception('No valid questions were received from the server.');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _quizQuestions = loadedQuestions;
+
+        _selectedAnswers = List<int?>.filled(_quizQuestions.length, null);
+
+        _currentQuestion = 0;
+
+        _isLoadingQuestions = false;
+        _questionError = null;
+      });
+
+      // Start timer only after questions are loaded.
+      _startTimer();
+    } on TimeoutException {
+      debugPrint('Questions API request timed out.');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoadingQuestions = false;
+
+        _questionError =
+            'Request timed out. Please check your internet connection '
+            'and try again.';
+      });
+    } on FormatException {
+      debugPrint('Invalid JSON response from questions API.');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoadingQuestions = false;
+
+        _questionError = 'Invalid response received from the server.';
+      });
+    } catch (e) {
+      debugPrint('Questions API Error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoadingQuestions = false;
+
+        _questionError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   // ================================================================
@@ -93,8 +243,13 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   // ================================================================
 
   void _startTimer() {
+    _timer?.cancel();
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
       if (_remainingSeconds > 0) {
         setState(() {
@@ -115,6 +270,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   @override
   void dispose() {
     _timer?.cancel();
+
     super.dispose();
   }
 
@@ -124,6 +280,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
 
   String _formatTime(int seconds) {
     final int minutes = seconds ~/ 60;
+
     final int remainingSeconds = seconds % 60;
 
     return '${minutes.toString().padLeft(2, '0')}:'
@@ -152,6 +309,8 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
 
   void _selectAnswer(int optionIndex) {
     if (_quizSubmitted) return;
+
+    if (_quizQuestions.isEmpty) return;
 
     setState(() {
       _selectedAnswers[_currentQuestion] = optionIndex;
@@ -187,7 +346,9 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   // ================================================================
 
   void _goToQuestion(int index) {
-    if (index < 0 || index >= _quizQuestions.length) return;
+    if (index < 0 || index >= _quizQuestions.length) {
+      return;
+    }
 
     setState(() {
       _currentQuestion = index;
@@ -284,39 +445,239 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   // ================================================================
   // SUBMIT QUIZ
   // ================================================================
+  //
+  // NOTE:
+  // The questions API intentionally does NOT return the correct answer.
+  //
+  // Therefore, score calculation should NOT happen locally.
+  //
+  // Later, this method should call submit-quiz.php and send:
+  // quiz_id
+  // chapter_id
+  // question_id
+  // selected_answer
+  //
+  // The server will calculate the correct/wrong answers.
+  // ================================================================
 
-  void _submitQuiz({bool autoSubmit = false}) {
+  void _submitQuiz({bool autoSubmit = false}) async {
     if (_quizSubmitted) return;
 
     _timer?.cancel();
 
+    // ---------------------------------------------------------------
+    // Prevent multiple submissions immediately
+    // ---------------------------------------------------------------
     setState(() {
       _quizSubmitted = true;
     });
 
+    // ---------------------------------------------------------------
+    // Calculate unanswered locally
+    // ---------------------------------------------------------------
     final int answered = _selectedAnswers
         .where((answer) => answer != null)
         .length;
 
-    int correct = 0;
+    final int unanswered = _quizQuestions.length - answered;
+
+    // ---------------------------------------------------------------
+    // Build answers payload
+    //
+    // _quizQuestions[i]['id']    -> Question ID from API
+    // _selectedAnswers[i]        -> Selected option index
+    //
+    // Your API expects:
+    // "option1", "option2", "option3", "option4"
+    // ---------------------------------------------------------------
+    final List<Map<String, dynamic>> answers = [];
 
     for (int i = 0; i < _quizQuestions.length; i++) {
-      final selectedAnswer = _selectedAnswers[i];
+      final question = _quizQuestions[i];
 
-      if (selectedAnswer != null &&
-          selectedAnswer == _quizQuestions[i]['answer']) {
-        correct++;
+      final int questionId = int.parse(question['id'].toString());
+
+      final int? selectedIndex = _selectedAnswers[i];
+
+      String? selectedAnswer;
+
+      if (selectedIndex != null) {
+        selectedAnswer = 'option${selectedIndex + 1}';
       }
+
+      answers.add({'question_id': questionId, 'answer': selectedAnswer});
     }
 
-    final int wrong = answered - correct;
+    // ---------------------------------------------------------------
+    // Request body
+    // ---------------------------------------------------------------
+    final Map<String, dynamic> requestBody = {
+      'quiz_id': widget.quizId,
+      'chapter_id': widget.chapterId,
+      'difficulty': widget.difficulty.toLowerCase(),
+      'answers': answers,
+    };
 
-    _showResultDialog(
-      correct: correct,
-      wrong: wrong,
-      unanswered: _quizQuestions.length - answered,
-      autoSubmitted: autoSubmit,
-    );
+    try {
+      // -------------------------------------------------------------
+      // Submit quiz to server
+      // -------------------------------------------------------------
+      final response = await http
+          .post(
+            Uri.parse(
+              '$baseUrl/submit-quiz.php',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 30));
+
+      // -------------------------------------------------------------
+      // Debug logs
+      // -------------------------------------------------------------
+      debugPrint('========================================');
+      debugPrint('SUBMIT QUIZ API');
+      debugPrint('Status Code: ${response.statusCode}');
+      debugPrint('Response: ${response.body}');
+      debugPrint('========================================');
+
+      // -------------------------------------------------------------
+      // Parse JSON
+      // -------------------------------------------------------------
+      Map<String, dynamic> responseData;
+
+      try {
+        responseData = jsonDecode(response.body) as Map<String, dynamic>;
+      } catch (e) {
+        // Server returned something other than JSON
+        setState(() {
+          _quizSubmitted = false;
+        });
+
+        if (mounted) {
+          _showSubmitErrorDialog(
+            'Invalid response received from server.',
+            autoSubmit,
+          );
+        }
+
+        return;
+      }
+
+      // -------------------------------------------------------------
+      // Check HTTP status
+      // -------------------------------------------------------------
+      if (response.statusCode != 200) {
+        setState(() {
+          _quizSubmitted = false;
+        });
+
+        if (mounted) {
+          _showSubmitErrorDialog(
+            responseData['message']?.toString() ?? 'Unable to submit quiz.',
+            autoSubmit,
+          );
+        }
+
+        return;
+      }
+
+      // -------------------------------------------------------------
+      // Check API success
+      // -------------------------------------------------------------
+      if (responseData['success'] != true) {
+        setState(() {
+          _quizSubmitted = false;
+        });
+
+        if (mounted) {
+          _showSubmitErrorDialog(
+            responseData['message']?.toString() ?? 'Quiz submission failed.',
+            autoSubmit,
+          );
+        }
+
+        return;
+      }
+
+      // -------------------------------------------------------------
+      // Get result data
+      // -------------------------------------------------------------
+      final Map<String, dynamic> result = Map<String, dynamic>.from(
+        responseData['data'] ?? {},
+      );
+
+      final int correct =
+          int.tryParse(result['correct']?.toString() ?? '0') ?? 0;
+
+      final int wrong = int.tryParse(result['wrong']?.toString() ?? '0') ?? 0;
+
+      final int serverUnanswered =
+          int.tryParse(result['unanswered']?.toString() ?? '0') ?? unanswered;
+
+      // -------------------------------------------------------------
+      // Show result
+      // -------------------------------------------------------------
+      if (!mounted) return;
+
+      _showResultDialog(
+        correct: correct,
+        wrong: wrong,
+        unanswered: serverUnanswered,
+        autoSubmitted: autoSubmit,
+      );
+    } on TimeoutException {
+      // -------------------------------------------------------------
+      // API timeout
+      // -------------------------------------------------------------
+      setState(() {
+        _quizSubmitted = false;
+      });
+
+      if (mounted) {
+        _showSubmitErrorDialog(
+          'The server took too long to respond. '
+          'Please check your internet connection and try again.',
+          autoSubmit,
+        );
+      }
+    } on http.ClientException catch (e) {
+      // -------------------------------------------------------------
+      // Network error
+      // -------------------------------------------------------------
+      debugPrint('Quiz submission network error: $e');
+
+      setState(() {
+        _quizSubmitted = false;
+      });
+
+      if (mounted) {
+        _showSubmitErrorDialog(
+          'Unable to connect to the server. '
+          'Please check your network connection.',
+          autoSubmit,
+        );
+      }
+    } catch (e) {
+      // -------------------------------------------------------------
+      // Unexpected error
+      // -------------------------------------------------------------
+      debugPrint('Quiz submission error: $e');
+
+      setState(() {
+        _quizSubmitted = false;
+      });
+
+      if (mounted) {
+        _showSubmitErrorDialog(
+          'Something went wrong while submitting the quiz.',
+          autoSubmit,
+        );
+      }
+    }
   }
 
   // ================================================================
@@ -422,6 +783,32 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
     );
   }
 
+  void _showSubmitErrorDialog(String message, bool autoSubmitted) {
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text(
+            'Submission Failed',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   // ================================================================
   // QUESTION PALETTE
   // ================================================================
@@ -464,7 +851,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
 
               Row(
                 children: [
-                  _LegendItem(color: const Color(0xFF5B4BDB), text: 'Answered'),
+                  const _LegendItem(color: Color(0xFF5B4BDB), text: 'Answered'),
                   const SizedBox(width: 18),
                   _LegendItem(color: Colors.grey.shade200, text: 'Unanswered'),
                 ],
@@ -525,11 +912,155 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   }
 
   // ================================================================
+  // LOADING SCREEN
+  // ================================================================
+
+  Widget _buildLoadingScreen() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF7F7FB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          widget.quizTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: Color(0xFF5B4BDB)),
+            SizedBox(height: 18),
+            Text(
+              'Loading questions...',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ================================================================
+  // ERROR SCREEN
+  // ================================================================
+
+  Widget _buildErrorScreen() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF7F7FB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+        title: Text(
+          widget.quizTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 75,
+                height: 75,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFEBEE),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.error_outline_rounded,
+                  color: Color(0xFFC62828),
+                  size: 42,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'Unable to Load Questions',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 10),
+
+              Text(
+                _questionError ?? 'No questions available.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey,
+                  height: 1.5,
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              ElevatedButton.icon(
+                onPressed: _loadQuestions,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try Again'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B4BDB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================================================================
   // BUILD
   // ================================================================
 
   @override
   Widget build(BuildContext context) {
+    // ---------------------------------------------------------------
+    // LOADING
+    // ---------------------------------------------------------------
+
+    if (_isLoadingQuestions) {
+      return _buildLoadingScreen();
+    }
+
+    // ---------------------------------------------------------------
+    // ERROR
+    // ---------------------------------------------------------------
+
+    if (_questionError != null || _quizQuestions.isEmpty) {
+      return _buildErrorScreen();
+    }
+
+    // ---------------------------------------------------------------
+    // CURRENT QUESTION
+    // ---------------------------------------------------------------
+
     final question = _quizQuestions[_currentQuestion];
 
     final List<dynamic> options = question['options'];
@@ -606,7 +1137,9 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
                           size: 19,
                           color: _getTimerColor(),
                         ),
+
                         const SizedBox(width: 6),
+
                         Text(
                           _formatTime(_remainingSeconds),
                           style: TextStyle(
@@ -623,7 +1156,9 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
 
                   // ANSWER COUNT
                   Text(
-                    '$answeredCount/${_quizQuestions.length} Answered',
+                    '$answeredCount/'
+                    '${_quizQuestions.length}'
+                    ' Answered',
                     style: const TextStyle(
                       fontSize: 13,
                       color: Colors.grey,
@@ -674,7 +1209,8 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Question ${_currentQuestion + 1}',
+                        'Question '
+                        '${_currentQuestion + 1}',
                         style: const TextStyle(
                           color: Color(0xFF4B3DB8),
                           fontSize: 13,
@@ -687,7 +1223,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
 
                     // QUESTION
                     Text(
-                      question['question'],
+                      question['question'].toString(),
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -709,7 +1245,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: _OptionCard(
                             optionIndex: index,
-                            text: options[index],
+                            text: options[index].toString(),
                             isSelected: isSelected,
                             onTap: () {
                               _selectAnswer(index);
@@ -816,7 +1352,8 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           content: const Text(
-            'Your current answers may be lost if you leave the quiz.',
+            'Your current answers may be lost '
+            'if you leave the quiz.',
             style: TextStyle(fontSize: 14, height: 1.5),
           ),
           actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -837,6 +1374,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
+
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
@@ -880,12 +1418,16 @@ class _OptionCard extends StatelessWidget {
     switch (optionIndex) {
       case 0:
         return 'A';
+
       case 1:
         return 'B';
+
       case 2:
         return 'C';
+
       case 3:
         return 'D';
+
       default:
         return '';
     }
@@ -999,13 +1541,16 @@ class _ResultRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, color: const Color(0xFF5B4BDB), size: 21),
+
           const SizedBox(width: 10),
+
           Expanded(
             child: Text(
               title,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
+
           Text(
             value,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
@@ -1038,7 +1583,9 @@ class _LegendItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
           ),
         ),
+
         const SizedBox(width: 6),
+
         Text(text, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
     );
