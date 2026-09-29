@@ -122,6 +122,8 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
                       quizId: widget.quizId,
                       quizTitle: widget.quizTitle,
                       chapterId: widget.chapterId,
+                      chapterName: widget.chapterName,
+                      subjectName: widget.subjectName,
                       difficulty: widget.difficulty,
                       questions: widget.questions,
                       duration: widget.duration,
@@ -165,7 +167,7 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
         scrolledUnderElevation: 0,
         title: const Text(
           'Quiz Details',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
       ),
 

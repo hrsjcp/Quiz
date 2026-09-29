@@ -32,7 +32,7 @@ class QuizzesPage extends StatefulWidget {
 
 class _QuizzesPageState extends State<QuizzesPage> {
   // ============================================================
-  // API URL
+  // API
   // ============================================================
 
   static const String baseUrl = ApiConstants.baseUrl;
@@ -46,6 +46,14 @@ class _QuizzesPageState extends State<QuizzesPage> {
   bool isLoading = true;
   String? errorMessage;
 
+  final TextEditingController _searchController = TextEditingController();
+
+  String searchText = '';
+
+  int selectedFilter = 0;
+
+  final List<String> filters = const ['All', 'New', 'Popular', 'Attempted'];
+
   // ============================================================
   // INIT
   // ============================================================
@@ -54,7 +62,25 @@ class _QuizzesPageState extends State<QuizzesPage> {
   void initState() {
     super.initState();
 
+    _searchController.addListener(() {
+      if (!mounted) return;
+
+      setState(() {
+        searchText = _searchController.text.trim().toLowerCase();
+      });
+    });
+
     _fetchQuizzes();
+  }
+
+  // ============================================================
+  // DISPOSE
+  // ============================================================
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   // ============================================================
@@ -126,200 +152,475 @@ class _QuizzesPageState extends State<QuizzesPage> {
   }
 
   // ============================================================
+  // FILTERED QUIZZES
+  // ============================================================
+
+  List<Map<String, dynamic>> get filteredQuizzes {
+    List<Map<String, dynamic>> result = List<Map<String, dynamic>>.from(
+      quizzes,
+    );
+
+    // ------------------------------------------------------------
+    // SEARCH
+    // ------------------------------------------------------------
+
+    if (searchText.isNotEmpty) {
+      result = result.where((quiz) {
+        final title = quiz['title']?.toString().toLowerCase() ?? '';
+
+        final description = quiz['description']?.toString().toLowerCase() ?? '';
+
+        final difficulty = quiz['difficulty']?.toString().toLowerCase() ?? '';
+
+        return title.contains(searchText) ||
+            description.contains(searchText) ||
+            difficulty.contains(searchText);
+      }).toList();
+    }
+
+    // ------------------------------------------------------------
+    // NEW
+    // ------------------------------------------------------------
+
+    if (selectedFilter == 1) {
+      result = result.where((quiz) {
+        return _isTrue(quiz['is_new']);
+      }).toList();
+    }
+
+    // ------------------------------------------------------------
+    // POPULAR
+    // ------------------------------------------------------------
+
+    if (selectedFilter == 2) {
+      result = result.where((quiz) {
+        return _isTrue(quiz['is_popular']);
+      }).toList();
+    }
+
+    // ------------------------------------------------------------
+    // ATTEMPTED
+    // ------------------------------------------------------------
+
+    if (selectedFilter == 3) {
+      result = result.where((quiz) {
+        return _isTrue(quiz['attempted']);
+      }).toList();
+    }
+
+    return result;
+  }
+
+  // ============================================================
+  // BOOLEAN CONVERSION
+  // ============================================================
+
+  bool _isTrue(dynamic value) {
+    if (value == true) {
+      return true;
+    }
+
+    if (value is int) {
+      return value == 1;
+    }
+
+    final text = value?.toString().toLowerCase() ?? '';
+
+    return text == 'true' || text == '1' || text == 'yes';
+  }
+
+  // ============================================================
   // BUILD
   // ============================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
+      backgroundColor: const Color(0xFFF7F9FC),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
 
-      // ==========================================================
-      // APP BAR
-      // ==========================================================
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F7FB),
-        elevation: 0,
-        scrolledUnderElevation: 0,
+            const SizedBox(height: 2),
 
-        title: Text(
-          widget.chapterName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            _buildFilterTabs(),
+
+            const SizedBox(height: 6),
+
+            Expanded(child: _buildBody()),
+          ],
         ),
       ),
-
-      // ==========================================================
-      // BODY
-      // ==========================================================
-      body: SafeArea(child: _buildBody()),
     );
   }
 
   // ============================================================
-  // BUILD BODY
+  // HEADER
+  // ============================================================
+
+  Widget _buildHeader() {
+    return SizedBox(
+      height: 54,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7),
+        child: Row(
+          children: [
+            // ------------------------------------------------------
+            // BACK
+            // ------------------------------------------------------
+            SizedBox(
+              width: 40,
+              height: 40,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: Color(0xFF101A35),
+                ),
+              ),
+            ),
+
+            // ------------------------------------------------------
+            // TITLE
+            // ------------------------------------------------------
+            Expanded(
+              child: Center(
+                child: Text(
+                  widget.chapterName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF101A35),
+                  ),
+                ),
+              ),
+            ),
+
+            // ------------------------------------------------------
+            // SEARCH
+            // ------------------------------------------------------
+            SizedBox(
+              width: 40,
+              height: 40,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: _showSearchField,
+                icon: const Icon(
+                  Icons.search_rounded,
+                  size: 26,
+                  color: Color(0xFF101A35),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // SEARCH
+  // ============================================================
+
+  void _showSearchField() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            14,
+            14,
+            14,
+            MediaQuery.of(context).viewInsets.bottom + 14,
+          ),
+          child: TextField(
+            controller: _searchController,
+            autofocus: true,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF101A35)),
+            decoration: InputDecoration(
+              hintText: 'Search quizzes...',
+              hintStyle: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF7A8499),
+              ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: Color(0xFF1769E0),
+              ),
+              suffixIcon: IconButton(
+                onPressed: () {
+                  _searchController.clear();
+                },
+                icon: const Icon(Icons.close_rounded, size: 19),
+              ),
+              filled: true,
+              fillColor: const Color(0xFFF5F7FB),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ============================================================
+  // FILTER TABS
+  // ============================================================
+
+  Widget _buildFilterTabs() {
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: filters.length,
+        separatorBuilder: (_, __) {
+          return const SizedBox(width: 7);
+        },
+        itemBuilder: (context, index) {
+          final bool selected = selectedFilter == index;
+
+          return InkWell(
+            onTap: () {
+              setState(() {
+                selectedFilter = index;
+              });
+            },
+            borderRadius: BorderRadius.circular(24),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: _filterWidth(index),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected
+                    ? const Color(0xFF1769E0)
+                    : const Color(0xFFEFF2F7),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Text(
+                filters[index],
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : const Color(0xFF18233D),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ============================================================
+  // FILTER WIDTH
+  // ============================================================
+
+  double _filterWidth(int index) {
+    switch (index) {
+      case 0:
+        return 92;
+      case 1:
+        return 92;
+      case 2:
+        return 104;
+      case 3:
+        return 110;
+      default:
+        return 92;
+    }
+  }
+
+  // ============================================================
+  // BODY
   // ============================================================
 
   Widget _buildBody() {
-    // ------------------------------------------------------------
-    // LOADING
-    // ------------------------------------------------------------
-
     if (isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF5B4BDB)),
+        child: CircularProgressIndicator(
+          color: Color(0xFF1769E0),
+          strokeWidth: 2.2,
+        ),
       );
     }
-
-    // ------------------------------------------------------------
-    // ERROR
-    // ------------------------------------------------------------
 
     if (errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFEBEE),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Icon(
-                  Icons.error_outline_rounded,
-                  color: Color(0xFFC62828),
-                  size: 36,
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'Unable to load quizzes',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF222222),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                errorMessage!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
-              ),
-
-              const SizedBox(height: 20),
-
-              ElevatedButton.icon(
-                onPressed: _fetchQuizzes,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF5B4BDB),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return _buildErrorState();
     }
 
-    // ------------------------------------------------------------
-    // EMPTY
-    // ------------------------------------------------------------
+    final List<Map<String, dynamic>> result = filteredQuizzes;
 
-    if (quizzes.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8E5FF),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Icon(
-                  Icons.quiz_outlined,
-                  color: Color(0xFF5B4BDB),
-                  size: 36,
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'No quizzes available.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF333333),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                'There are no active quizzes for this chapter yet.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-      );
+    if (result.isEmpty) {
+      return _buildEmptyState();
     }
-
-    // ------------------------------------------------------------
-    // QUIZ LIST
-    // ------------------------------------------------------------
 
     return RefreshIndicator(
-      color: const Color(0xFF5B4BDB),
+      color: const Color(0xFF1769E0),
       onRefresh: _fetchQuizzes,
-
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-
-        itemCount: quizzes.length,
-
-        separatorBuilder: (context, index) {
-          return const SizedBox(height: 14);
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+        itemCount: result.length,
+        separatorBuilder: (_, __) {
+          return const SizedBox(height: 9);
         },
-
         itemBuilder: (context, index) {
-          final quiz = quizzes[index];
+          final quiz = result[index];
 
           return _QuizCard(
             quiz: quiz,
-
             onTap: () {
               _openQuizDetails(quiz);
             },
           );
         },
+      ),
+    );
+  }
+
+  // ============================================================
+  // ERROR STATE
+  // ============================================================
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFEBEE),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: Color(0xFFC62828),
+                size: 29,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            const Text(
+              'Unable to load quizzes',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF222222),
+              ),
+            ),
+
+            const SizedBox(height: 5),
+
+            Text(
+              errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10, color: Colors.grey),
+            ),
+
+            const SizedBox(height: 14),
+
+            SizedBox(
+              height: 37,
+              child: ElevatedButton.icon(
+                onPressed: _fetchQuizzes,
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text(
+                  'Retry',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1769E0),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // EMPTY STATE
+  // ============================================================
+
+  Widget _buildEmptyState() {
+    final bool isFiltered = selectedFilter != 0 || searchText.isNotEmpty;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF2FF),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.quiz_outlined,
+                color: Color(0xFF1769E0),
+                size: 29,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Text(
+              isFiltered ? 'No quizzes found' : 'No quizzes available',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF222222),
+              ),
+            ),
+
+            const SizedBox(height: 5),
+
+            Text(
+              isFiltered
+                  ? 'Try another search or filter.'
+                  : 'There are no active quizzes for this chapter yet.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10, color: Colors.grey),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -340,7 +641,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
     final int duration = _toInt(quiz['duration']);
 
     final String difficulty = quiz['difficulty']?.toString() ?? 'Easy';
-    print('Opening quiz details for chapter ID: ${widget.chapterId}, quiz ID: $quizId');
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -351,13 +652,10 @@ class _QuizzesPageState extends State<QuizzesPage> {
           questions: questions,
           duration: duration,
           difficulty: difficulty,
-
           chapterId: widget.chapterId,
           chapterName: widget.chapterName,
-
           subjectId: widget.subjectId,
           subjectName: widget.subjectName,
-
           standardId: widget.standardId,
           standardName: widget.standardName,
         ),
@@ -382,9 +680,9 @@ class _QuizzesPageState extends State<QuizzesPage> {
   }
 }
 
-// ============================================================
+// ====================================================================
 // QUIZ CARD
-// ============================================================
+// ====================================================================
 
 class _QuizCard extends StatelessWidget {
   final Map<String, dynamic> quiz;
@@ -392,29 +690,49 @@ class _QuizCard extends StatelessWidget {
 
   const _QuizCard({required this.quiz, required this.onTap});
 
-  // ============================================================
+  // ================================================================
   // DIFFICULTY COLOR
-  // ============================================================
+  // ================================================================
 
   Color _getDifficultyColor(String difficulty) {
-    switch (difficulty) {
-      case 'Easy':
-        return const Color(0xFF2E7D32);
+    switch (difficulty.toLowerCase()) {
+      case 'easy':
+        return const Color(0xFF159A68);
 
-      case 'Medium':
-        return const Color(0xFFE65100);
+      case 'medium':
+        return const Color(0xFFE58A00);
 
-      case 'Hard':
-        return const Color(0xFFC62828);
+      case 'hard':
+        return const Color(0xFFE5394F);
 
       default:
-        return const Color(0xFF5B4BDB);
+        return const Color(0xFF1769E0);
     }
   }
 
-  // ============================================================
+  // ================================================================
+  // DIFFICULTY BACKGROUND
+  // ================================================================
+
+  Color _getDifficultyBackground(String difficulty) {
+    switch (difficulty.toLowerCase()) {
+      case 'easy':
+        return const Color(0xFFE8F9F1);
+
+      case 'medium':
+        return const Color(0xFFFFF4DF);
+
+      case 'hard':
+        return const Color(0xFFFFE9ED);
+
+      default:
+        return const Color(0xFFEAF2FF);
+    }
+  }
+
+  // ================================================================
   // BUILD
-  // ============================================================
+  // ================================================================
 
   @override
   Widget build(BuildContext context) {
@@ -422,206 +740,142 @@ class _QuizCard extends StatelessWidget {
 
     final Color difficultyColor = _getDifficultyColor(difficulty);
 
-    final String title = quiz['title']?.toString() ?? 'Quiz';
+    final Color difficultyBackground = _getDifficultyBackground(difficulty);
 
-    final String description = quiz['description']?.toString() ?? '';
+    final String title = quiz['title']?.toString() ?? 'Quiz';
 
     final int questions = _toInt(quiz['questions']);
 
     final int duration = _toInt(quiz['duration']);
 
-    return InkWell(
-      onTap: onTap,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: double.infinity,
 
-      borderRadius: BorderRadius.circular(20),
+          // Compact padding
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
 
-      child: Container(
-        width: double.infinity,
-
-        // No fixed height.
-        // This prevents bottom overflow.
-        padding: const EdgeInsets.all(18),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-
-          borderRadius: BorderRadius.circular(20),
-
-          border: Border.all(
-            color: Colors.grey.withValues(alpha: 0.10),
-            width: 1,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE6ECF4), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 7,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
 
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 15,
-              spreadRadius: 0,
-              offset: const Offset(0, 6),
-            ),
-
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 3,
-              spreadRadius: 0,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            // ==================================================
-            // TOP ROW
-            // ==================================================
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8E5FF),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-
-                  child: const Icon(
-                    Icons.quiz_outlined,
-                    color: Color(0xFF5B4BDB),
-                    size: 27,
-                  ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // ======================================================
+              // LEFT ICON
+              // ======================================================
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2FF),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-
-                // Difficulty Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: difficultyColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-
-                  child: Text(
-                    difficulty,
-                    style: TextStyle(
-                      color: difficultyColor,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: Color(0xFF1769E0),
+                  size: 33,
                 ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // ==================================================
-            // TITLE
-            // ==================================================
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-
-              style: const TextStyle(
-                color: Color(0xFF222222),
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
               ),
-            ),
 
-            const SizedBox(height: 3),
+              const SizedBox(width: 11),
 
-            // ==================================================
-            // DESCRIPTION
-            // ==================================================
-            Text(
-              description,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
-            ),
-
-            const SizedBox(height: 10),
-
-            // ==================================================
-            // BOTTOM INFORMATION
-            // ==================================================
-            Row(
-              children: [
-                const Icon(
-                  Icons.help_outline_rounded,
-                  color: Colors.grey,
-                  size: 16,
-                ),
-
-                const SizedBox(width: 5),
-
-                Text(
-                    '$questions Questions',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-
-                    style: const TextStyle(
-                      color: Color(0xFF555555),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+              // ======================================================
+              // TITLE + DETAILS
+              // ======================================================
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ------------------------------------------------
+                    // TITLE
+                    // ------------------------------------------------
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF101A35),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
                     ),
-                  ),
 
-                const SizedBox(width: 12),
+                    const SizedBox(height: 6),
 
-                const Icon(Icons.timer_outlined, color: Colors.grey, size: 16),
-
-                const SizedBox(width: 5),
-
-                Text(
-                    '$duration Minutes',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-
-                    style: const TextStyle(
-                      color: Color(0xFF555555),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                    // ------------------------------------------------
+                    // QUESTIONS + DURATION
+                    // ------------------------------------------------
+                    Text(
+                      '$questions Questions • $duration mins',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF65728A),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        height: 1.1,
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
 
-                const Spacer(),
+              const SizedBox(width: 6),
 
-                // ==================================================
-                // ARROW
-                // ==================================================
-                SizedBox(
-                  width: 32,
-                  height: 32,
-
-                  child: const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: Color(0xFF5B4BDB),
-                    size: 18,
+              // ======================================================
+              // DIFFICULTY BADGE
+              // ======================================================
+              //
+              // No icon here.
+              // Only Easy / Medium / Hard.
+              // ======================================================
+              Container(
+                constraints: const BoxConstraints(minWidth: 52),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: difficultyBackground,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  difficulty,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: difficultyColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ============================================================
+  // ================================================================
   // INTEGER CONVERSION
-  // ============================================================
+  // ================================================================
 
   int _toInt(dynamic value) {
     if (value is int) {
