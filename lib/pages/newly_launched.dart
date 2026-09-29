@@ -2,9 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import '../utils/api_constants.dart';
 
-import '../widgets/new_feature_card.dart';
+import '../utils/api_constants.dart';
 import 'quiz_details.dart';
 
 class NewlyLaunchedPage extends StatefulWidget {
@@ -21,8 +20,7 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   // API URL
   // ================================================================
 
-  static const String apiUrl =
-      '$baseUrl/newly-launched.php';
+  static const String apiUrl = '$baseUrl/newly-launched.php';
 
   // ================================================================
   // VARIABLES
@@ -237,25 +235,50 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
+      backgroundColor: const Color(0xFFF7F9FC),
 
-      // ================================================================
+      // ============================================================
       // APP BAR
-      // ================================================================
+      // ============================================================
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F7FB),
+        backgroundColor: const Color(0xFFF7F9FC),
+
         elevation: 0,
         scrolledUnderElevation: 0,
 
-        title: const Text(
-          'Newly Launched',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+        centerTitle: false,
+
+        titleSpacing: 16,
+
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Newly Launched',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF101A35),
+                height: 1.0,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Explore our latest quizzes',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF69758C),
+                height: 1.0,
+              ),
+            ),
+          ],
         ),
       ),
 
-      // ================================================================
+      // ============================================================
       // BODY
-      // ================================================================
+      // ============================================================
       body: SafeArea(child: _buildBody()),
     );
   }
@@ -270,9 +293,7 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
     // ---------------------------------------------------------------
 
     if (isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF5B4BDB)),
-      );
+      return _buildLoading();
     }
 
     // ---------------------------------------------------------------
@@ -280,81 +301,7 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
     // ---------------------------------------------------------------
 
     if (errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 70,
-                height: 70,
-
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFEBEE),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-
-                child: const Icon(
-                  Icons.error_outline_rounded,
-                  color: Color(0xFFC62828),
-                  size: 36,
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'Unable to load quizzes',
-                textAlign: TextAlign.center,
-
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF222222),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                errorMessage!,
-                textAlign: TextAlign.center,
-
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
-              ),
-
-              const SizedBox(height: 20),
-
-              ElevatedButton.icon(
-                onPressed: _fetchNewlyLaunchedQuizzes,
-
-                icon: const Icon(Icons.refresh_rounded),
-
-                label: const Text('Retry'),
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF5B4BDB),
-
-                  foregroundColor: Colors.white,
-
-                  elevation: 0,
-
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return _buildError();
     }
 
     // ---------------------------------------------------------------
@@ -362,54 +309,7 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
     // ---------------------------------------------------------------
 
     if (newContent.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 70,
-                height: 70,
-
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8E5FF),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-
-                child: const Icon(
-                  Icons.quiz_outlined,
-                  color: Color(0xFF5B4BDB),
-                  size: 36,
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'No newly launched quizzes',
-                textAlign: TextAlign.center,
-
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF333333),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              const Text(
-                'New quizzes will appear here when they are added.',
-                textAlign: TextAlign.center,
-
-                style: TextStyle(fontSize: 13, color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-      );
+      return _buildEmpty();
     }
 
     // ---------------------------------------------------------------
@@ -421,30 +321,752 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
       onRefresh: _fetchNewlyLaunchedQuizzes,
 
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+        children: [
+          // ==========================================================
+          // INTRO CARD
+          // ==========================================================
+          _buildIntroCard(),
 
-        itemCount: newContent.length,
+          const SizedBox(height: 16),
 
-        separatorBuilder: (context, index) {
-          return const SizedBox(height: 14);
-        },
+          // ==========================================================
+          // SECTION TITLE
+          // ==========================================================
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Latest Quizzes',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF101A35),
+                  ),
+                ),
+              ),
 
-        itemBuilder: (context, index) {
-          final content = newContent[index];
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEDEAFF),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${newContent.length} Quizzes',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF5B4BDB),
+                  ),
+                ),
+              ),
+            ],
+          ),
 
-          return SizedBox(
-            height: 190,
+          const SizedBox(height: 10),
 
-            child: NewFeatureCard(
-              content: content,
+          // ==========================================================
+          // QUIZ CARDS
+          // ==========================================================
+          ...List.generate(newContent.length, (index) {
+            final content = newContent[index];
 
-              onTap: () {
-                _openQuizDetails(context, content);
-              },
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildQuizCard(context, content),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // INTRO CARD
+  // ================================================================
+
+  Widget _buildIntroCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2227D8), Color(0xFF5B3FE8), Color(0xFFB54DEB)],
+        ),
+
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x255B4BDB),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // ----------------------------------------------------------
+          // DECORATIVE CIRCLE
+          // ----------------------------------------------------------
+          Positioned(
+            right: -35,
+            top: -45,
+            child: Container(
+              width: 115,
+              height: 115,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
             ),
-          );
+          ),
+
+          Positioned(
+            right: 25,
+            bottom: -55,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.07),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+
+          // ----------------------------------------------------------
+          // CONTENT
+          // ----------------------------------------------------------
+          Padding(
+            padding: const EdgeInsets.only(right: 75),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 25,
+                      height: 25,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Colors.white,
+                        size: 14,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    const Text(
+                      'NEW ARRIVALS',
+                      style: TextStyle(
+                        color: Color(0xFFFFE9A8),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'Discover New Quizzes',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    height: 1.0,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                const Text(
+                  'Fresh questions are waiting for you.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Color(0xFFEDEBFF),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ----------------------------------------------------------
+          // ICON
+          // ----------------------------------------------------------
+          Positioned(
+            right: 5,
+            top: 8,
+            child: Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.rocket_launch_rounded,
+                color: Colors.white,
+                size: 34,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // QUIZ CARD
+  // ================================================================
+
+  Widget _buildQuizCard(BuildContext context, Map<String, dynamic> content) {
+    final IconData icon = content['icon'] is IconData
+        ? content['icon'] as IconData
+        : Icons.quiz_outlined;
+
+    final String title = content['title']?.toString() ?? 'Quiz';
+
+    final String description = content['description']?.toString() ?? '';
+
+    final String difficulty = content['difficulty']?.toString() ?? 'Easy';
+
+    final int questions = _toInt(content['questions']);
+
+    final int duration = _toInt(content['duration']);
+
+    final String subjectName = content['subjectName']?.toString() ?? '';
+
+    final String chapterName = content['chapterName']?.toString() ?? '';
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          _openQuizDetails(context, content);
         },
+        borderRadius: BorderRadius.circular(17),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: Colors.white,
+
+            borderRadius: BorderRadius.circular(17),
+
+            border: Border.all(color: const Color(0xFFE6EAF2)),
+
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 9,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // ------------------------------------------------------
+              // ICON
+              // ------------------------------------------------------
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFEAE7FF), Color(0xFFF3E9FF)],
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(icon, color: const Color(0xFF5B4BDB), size: 31),
+              ),
+
+              const SizedBox(width: 11),
+
+              // ------------------------------------------------------
+              // DETAILS
+              // ------------------------------------------------------
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ------------------------------------------------
+                    // TITLE + NEW BADGE
+                    // ------------------------------------------------
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF10182E),
+                            ),
+                          ),
+                        ),
+
+                        // const SizedBox(width: 6),
+
+                        // Container(
+                        //   padding: const EdgeInsets.symmetric(
+                        //     horizontal: 6,
+                        //     vertical: 3,
+                        //   ),
+                        //   decoration: BoxDecoration(
+                        //     color: const Color(0xFFFFEEF0),
+                        //     borderRadius: BorderRadius.circular(10),
+                        //   ),
+                        //   child: const Text(
+                        //     'NEW',
+                        //     style: TextStyle(
+                        //       color: Color(0xFFE5394F),
+                        //       fontSize: 8,
+                        //       fontWeight: FontWeight.w900,
+                        //       letterSpacing: 0.4,
+                        //     ),
+                        //   ),
+                        // ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    // ------------------------------------------------
+                    // META
+                    // ------------------------------------------------
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.help_outline_rounded,
+                          size: 14,
+                          color: Color(0xFF758198),
+                        ),
+
+                        const SizedBox(width: 3),
+
+                        Text(
+                          '$questions Questions',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF5D6980),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+
+                        const SizedBox(width: 8),
+
+                        const Icon(
+                          Icons.schedule_outlined,
+                          size: 14,
+                          color: Color(0xFF758198),
+                        ),
+
+                        const SizedBox(width: 3),
+
+                        Text(
+                          '$duration mins',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF5D6980),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // ------------------------------------------------
+                    // SUBJECT / CHAPTER
+                    // ------------------------------------------------
+                    if (subjectName.isNotEmpty || chapterName.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.menu_book_outlined,
+                            size: 13,
+                            color: Color(0xFF8A94A7),
+                          ),
+
+                          const SizedBox(width: 3),
+
+                          Expanded(
+                            child: Text(
+                              _buildPathText(subjectName, chapterName),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                color: Color(0xFF8993A5),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              // ------------------------------------------------------
+              // DIFFICULTY
+              // ------------------------------------------------------
+              _buildDifficultyBadge(difficulty),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================================================================
+  // BUILD SUBJECT / CHAPTER PATH
+  // ================================================================
+
+  String _buildPathText(String subject, String chapter) {
+    if (subject.isNotEmpty && chapter.isNotEmpty) {
+      return '$subject • $chapter';
+    }
+
+    if (subject.isNotEmpty) {
+      return subject;
+    }
+
+    return chapter;
+  }
+
+  // ================================================================
+  // DIFFICULTY BADGE
+  // ================================================================
+
+  Widget _buildDifficultyBadge(String difficulty) {
+    final String value = difficulty.isEmpty ? 'Easy' : difficulty;
+
+    Color backgroundColor;
+    Color textColor;
+
+    switch (value.toLowerCase()) {
+      case 'hard':
+        backgroundColor = const Color(0xFFFFEBEE);
+        textColor = const Color(0xFFD32F2F);
+        break;
+
+      case 'medium':
+        backgroundColor = const Color(0xFFFFF4E5);
+        textColor = const Color(0xFFEF8C00);
+        break;
+
+      case 'easy':
+      default:
+        backgroundColor = const Color(0xFFE8F7EF);
+        textColor = const Color(0xFF1B8A4B);
+        break;
+    }
+
+    return Container(
+      constraints: const BoxConstraints(minWidth: 50),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        value,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: textColor,
+          fontSize: 9,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  // ================================================================
+  // LOADING
+  // ================================================================
+
+  Widget _buildLoading() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+      children: [
+        // Intro skeleton
+        Container(
+          height: 108,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDEEF4),
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+
+        const SizedBox(height: 18),
+
+        Container(
+          width: 140,
+          height: 18,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE5E7ED),
+            borderRadius: BorderRadius.circular(5),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        ...List.generate(5, (index) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _buildLoadingCard(),
+          );
+        }),
+      ],
+    );
+  }
+
+  // ================================================================
+  // LOADING CARD
+  // ================================================================
+
+  Widget _buildLoadingCard() {
+    return Container(
+      height: 91,
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFE8EAF0)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEDEEF4),
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
+
+          const SizedBox(width: 11),
+
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 145,
+                  height: 13,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE7E8ED),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+
+                const SizedBox(height: 9),
+
+                Container(
+                  width: 105,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEDEEF2),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+
+                const SizedBox(height: 7),
+
+                Container(
+                  width: 130,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F1F4),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Container(
+            width: 50,
+            height: 25,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEDEEF3),
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // ERROR
+  // ================================================================
+
+  Widget _buildError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFEBEE),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.cloud_off_rounded,
+                color: Color(0xFFC62828),
+                size: 35,
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            const Text(
+              'Unable to load quizzes',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF20263A),
+              ),
+            ),
+
+            const SizedBox(height: 7),
+
+            Text(
+              errorMessage ?? 'Something went wrong. Please try again.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF69758C),
+                height: 1.4,
+              ),
+            ),
+
+            const SizedBox(height: 18),
+
+            SizedBox(
+              height: 40,
+              child: ElevatedButton.icon(
+                onPressed: _fetchNewlyLaunchedQuizzes,
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: const Text(
+                  'Retry',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B4BDB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ================================================================
+  // EMPTY
+  // ================================================================
+
+  Widget _buildEmpty() {
+    return RefreshIndicator(
+      color: const Color(0xFF5B4BDB),
+      onRefresh: _fetchNewlyLaunchedQuizzes,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 30),
+              child: Column(
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEDEAFF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.rocket_launch_outlined,
+                      color: Color(0xFF5B4BDB),
+                      size: 36,
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'No newly launched quizzes',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF252B3D),
+                    ),
+                  ),
+
+                  const SizedBox(height: 7),
+
+                  const Text(
+                    'New quizzes will appear here when they are added.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF737E92),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
