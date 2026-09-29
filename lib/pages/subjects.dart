@@ -212,7 +212,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -220,8 +220,8 @@ class _SubjectsPageState extends State<SubjectsPage> {
           // BACK BUTTON
           // ----------------------------------------------------------
           SizedBox(
-            width: 40,
-            height: 40,
+            width: 30,
+            height: 30,
             child: IconButton(
               padding: EdgeInsets.zero,
               onPressed: () {
@@ -229,9 +229,35 @@ class _SubjectsPageState extends State<SubjectsPage> {
               },
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                size: 25,
+                size: 20,
                 color: Color(0xFF17213C),
               ),
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          // ----------------------------------------------------------
+          // SUBJECT ICON
+          // ----------------------------------------------------------
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: const Color(0xFF2166E8),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF2166E8).withValues(alpha: 0.15),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.menu_book_rounded,
+              size: 31,
+              color: Colors.white,
             ),
           ),
 
@@ -247,19 +273,19 @@ class _SubjectsPageState extends State<SubjectsPage> {
                 Text(
                   'Subjects',
                   style: TextStyle(
-                    fontSize: 25,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF101A35),
                     height: 1.1,
                   ),
                 ),
 
-                SizedBox(height: 4),
+                SizedBox(height: 2),
 
                 Text(
                   'Choose a subject to start learning',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF596985),
                   ),
@@ -278,7 +304,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
 
   Widget _buildSearchAndCategories() {
     return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 10),
+      padding: const EdgeInsets.only(top: 10, bottom: 10),
       child: Column(
         children: [
           // ----------------------------------------------------------
@@ -287,7 +313,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Container(
-              height: 58,
+              height: 50,
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
@@ -306,7 +332,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
 
                   const Icon(
                     Icons.search_rounded,
-                    size: 27,
+                    size: 25,
                     color: Color(0xFF5E6C86),
                   ),
 
@@ -357,7 +383,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
           // CATEGORY CHIPS
           // ----------------------------------------------------------
           SizedBox(
-            height: 48,
+            height: 40,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,

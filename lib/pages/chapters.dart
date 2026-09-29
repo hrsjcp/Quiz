@@ -207,8 +207,8 @@ class _ChaptersPageState extends State<ChaptersPage> {
           // BACK BUTTON
           // ----------------------------------------------------------
           SizedBox(
-            width: 38,
-            height: 38,
+            width: 30,
+            height: 30,
             child: IconButton(
               padding: EdgeInsets.zero,
               onPressed: () {
@@ -216,7 +216,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
               },
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                size: 22,
+                size: 20,
                 color: Color(0xFF17213C),
               ),
             ),
@@ -228,8 +228,8 @@ class _ChaptersPageState extends State<ChaptersPage> {
           // SUBJECT ICON
           // ----------------------------------------------------------
           Container(
-            width: 58,
-            height: 58,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
               color: const Color(0xFF2166E8),
               borderRadius: BorderRadius.circular(14),
@@ -269,7 +269,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
                   ),
                 ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
 
                 Text(
                   _buildSubjectSummary(),
@@ -594,7 +594,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
           child: Text(
             'Chapters',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               color: Color(0xFF101A35),
             ),
@@ -605,7 +605,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
         // ALL CHAPTERS
         // ----------------------------------------------------------
         Container(
-          height: 43,
+          height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: Colors.white,

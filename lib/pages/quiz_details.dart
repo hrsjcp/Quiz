@@ -167,7 +167,7 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
         scrolledUnderElevation: 0,
         title: const Text(
           'Quiz Details',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
       ),
 

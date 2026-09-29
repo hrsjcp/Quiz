@@ -240,7 +240,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildHeader(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -251,17 +251,17 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   'Hello, Student!',
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF101A35),
                     height: 1.1,
                   ),
                 ),
-                SizedBox(height: 5),
+                SizedBox(height: 3),
                 Text(
                   'Keep learning, keep growing',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF506080),
                   ),
@@ -421,17 +421,19 @@ class _HomePageState extends State<HomePage> {
   // ================================================================
 
   Widget _buildNewlyLaunchedBanner(BuildContext context) {
+    void openNewlyLaunched() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const NewlyLaunchedPage()),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: GestureDetector(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const NewlyLaunchedPage()),
-          );
-        },
+        onTap: openNewlyLaunched,
         child: Container(
-          height: 220,
+          height: 180,
           width: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
@@ -446,7 +448,7 @@ class _HomePageState extends State<HomePage> {
                 Color(0xFFF08AE5),
               ],
             ),
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
                 color: Color(0x385541D9),
                 blurRadius: 15,
@@ -456,6 +458,9 @@ class _HomePageState extends State<HomePage> {
           ),
           child: Stack(
             children: [
+              // ======================================================
+              // BACKGROUND CIRCLES
+              // ======================================================
               Positioned(
                 right: -35,
                 bottom: -70,
@@ -482,117 +487,136 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
 
+              // ======================================================
+              // DECORATIVE STARS
+              // ======================================================
               const Positioned(
                 right: 150,
-                top: 38,
+                top: 30,
                 child: Icon(
                   Icons.auto_awesome,
                   color: Color(0xFFFFC96B),
-                  size: 23,
+                  size: 20,
                 ),
               ),
 
               const Positioned(
                 right: 92,
-                top: 78,
+                top: 70,
                 child: Icon(
                   Icons.auto_awesome,
                   color: Color(0xFFFFD978),
-                  size: 14,
+                  size: 12,
                 ),
               ),
 
               const Positioned(
                 right: 35,
-                top: 105,
+                top: 95,
                 child: Icon(
                   Icons.star_rounded,
                   color: Color(0xFFFFD46A),
-                  size: 17,
+                  size: 15,
                 ),
               ),
 
+              // ======================================================
+              // ROCKET
+              // ======================================================
               Positioned(
-                right: 12,
+                right: 8,
                 bottom: 25,
                 child: Transform.rotate(
                   angle: -0.35,
                   child: Container(
-                    width: 105,
-                    height: 105,
+                    width: 96,
+                    height: 96,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.10),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.rocket_launch_rounded,
-                      size: 68,
+                      size: 60,
                       color: Colors.white,
                     ),
                   ),
                 ),
               ),
 
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 22, 15, 15),
+              // ======================================================
+              // TEXT + BUTTON
+              // ======================================================
+              Positioned(
+                left: 20,
+                top: 17,
+                right: 125,
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // --------------------------------------------------
+                    // TITLE
+                    // --------------------------------------------------
                     const Text(
                       'Newly Launched',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 21,
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        height: 1.05,
+                        height: 1.0,
                       ),
                     ),
+
+                    const SizedBox(height: 2),
 
                     const Text(
                       'Quizzes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 21,
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        height: 1.1,
+                        height: 1.0,
                       ),
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 7),
 
-                    const SizedBox(
-                      width: 220,
-                      child: Text(
-                        'Explore latest quizzes and\n'
-                        'improve your knowledge',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          height: 1.3,
-                          fontWeight: FontWeight.w500,
-                        ),
+                    // --------------------------------------------------
+                    // DESCRIPTION
+                    // --------------------------------------------------
+                    const Text(
+                      'Explore latest quizzes and\n'
+                      'improve your knowledge',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        height: 1.25,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 9),
 
+                    // --------------------------------------------------
+                    // EXPLORE BUTTON
+                    // --------------------------------------------------
                     Material(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(11),
                       child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const NewlyLaunchedPage(),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(13),
+                        onTap: openNewlyLaunched,
+                        borderRadius: BorderRadius.circular(11),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 9,
+                            horizontal: 12,
+                            vertical: 7,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -601,15 +625,15 @@ class _HomePageState extends State<HomePage> {
                                 'Explore Now',
                                 style: TextStyle(
                                   color: Color(0xFF1942CC),
-                                  fontSize: 13,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              SizedBox(width: 8),
+                              SizedBox(width: 6),
                               Icon(
                                 Icons.arrow_forward_rounded,
                                 color: Color(0xFF1942CC),
-                                size: 18,
+                                size: 16,
                               ),
                             ],
                           ),
@@ -620,10 +644,13 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
 
+              // ======================================================
+              // BOTTOM DOTS
+              // ======================================================
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 10,
+                bottom: 8,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -676,7 +703,7 @@ class _HomePageState extends State<HomePage> {
               const Text(
                 'Standards',
                 style: TextStyle(
-                  fontSize: 21,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF101A35),
                 ),
@@ -762,9 +789,9 @@ class _HomePageState extends State<HomePage> {
           itemCount: displayCount,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: wideScreen ? 3 : 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            mainAxisExtent: 108,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+            mainAxisExtent: 80,
           ),
           itemBuilder: (context, index) {
             final standard = standards[index];
@@ -931,7 +958,7 @@ class _HomePageState extends State<HomePage> {
               const Text(
                 'Recent Tests',
                 style: TextStyle(
-                  fontSize: 21,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF101A35),
                 ),
