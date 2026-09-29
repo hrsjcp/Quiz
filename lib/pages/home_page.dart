@@ -12,6 +12,7 @@ import 'subjects.dart';
 import 'newly_launched.dart';
 import 'quiz_details.dart';
 import 'profile_page.dart';
+import 'login_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -28,6 +29,7 @@ class _HomePageState extends State<HomePage> {
   // ================================================================
 
   static const String standardsApiUrl = '$baseUrl/standards.php';
+  static const String recentQuizzesApiUrl = '$baseUrl/recent-quizzes.php';
 
   // ================================================================
   // BANNER CAROUSEL
@@ -54,68 +56,10 @@ class _HomePageState extends State<HomePage> {
   // RECENT TEST DATA
   // ================================================================
 
-  final List<Map<String, dynamic>> recentTests = const [
-    {
-      'id': 101,
-      'title': 'Algebra Basics',
-      'questions': 20,
-      'duration': 30,
-      'isNew': true,
-      'description': 'Test your basic Algebra knowledge.',
-      'difficulty': 'Easy',
-      'chapterId': 10201,
-      'chapterName': 'Algebra',
-      'subjectId': 102,
-      'subjectName': 'Mathematics',
-      'standardId': 1,
-      'standardName': 'Std 1',
-    },
-    {
-      'id': 102,
-      'title': 'Number System',
-      'questions': 25,
-      'duration': 30,
-      'isNew': false,
-      'description': 'Practice important concepts of Number System.',
-      'difficulty': 'Medium',
-      'chapterId': 10202,
-      'chapterName': 'Number System',
-      'subjectId': 102,
-      'subjectName': 'Mathematics',
-      'standardId': 1,
-      'standardName': 'Std 1',
-    },
-    {
-      'id': 103,
-      'title': 'Geometry',
-      'questions': 25,
-      'duration': 30,
-      'isNew': false,
-      'description': 'Test your Geometry knowledge.',
-      'difficulty': 'Medium',
-      'chapterId': 10203,
-      'chapterName': 'Geometry',
-      'subjectId': 102,
-      'subjectName': 'Mathematics',
-      'standardId': 1,
-      'standardName': 'Std 1',
-    },
-    {
-      'id': 104,
-      'title': 'Science Basics',
-      'questions': 20,
-      'duration': 25,
-      'isNew': true,
-      'description': 'Test your basic Science knowledge.',
-      'difficulty': 'Easy',
-      'chapterId': 10301,
-      'chapterName': 'Living Things',
-      'subjectId': 103,
-      'subjectName': 'Science',
-      'standardId': 1,
-      'standardName': 'Std 1',
-    },
-  ];
+  List<Map<String, dynamic>> recentTests = [];
+
+  bool isLoadingRecentTests = true;
+  String? recentTestsError;
 
   // ================================================================
   // INIT
@@ -126,6 +70,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
 
     _loadStandards();
+    _loadRecentQuizzes();
 
     _startBannerTimer();
   }
@@ -217,6 +162,79 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ================================================================
+  // GET RECENT QUIZZES API
+  // ================================================================
+
+  Future<void> _loadRecentQuizzes() async {
+    if (!mounted) return;
+
+    setState(() {
+      isLoadingRecentTests = true;
+      recentTestsError = null;
+    });
+
+    try {
+      final response = await http
+          .get(Uri.parse(recentQuizzesApiUrl))
+          .timeout(const Duration(seconds: 15));
+
+      if (response.statusCode != 200) {
+        throw Exception('Server returned status code ${response.statusCode}');
+      }
+
+      final Map<String, dynamic> responseData = jsonDecode(response.body);
+
+      if (responseData['success'] != true) {
+        throw Exception(
+          responseData['message']?.toString() ??
+              'Unable to load recent quizzes.',
+        );
+      }
+
+      final List<dynamic> data = responseData['data'] ?? [];
+
+      final List<Map<String, dynamic>> loadedQuizzes = data
+          .map<Map<String, dynamic>>((item) {
+            return {
+              'id': int.tryParse(item['id'].toString()) ?? 0,
+              'title': item['title']?.toString() ?? '',
+              'subtitle': item['subtitle']?.toString() ?? '',
+              'description': item['description']?.toString() ?? '',
+              'questions': int.tryParse(item['questions'].toString()) ?? 0,
+              'duration': int.tryParse(item['duration'].toString()) ?? 0,
+              'difficulty': item['difficulty']?.toString() ?? '',
+              'chapterId': int.tryParse(item['chapterId'].toString()) ?? 0,
+              'chapterName': item['chapterName']?.toString() ?? '',
+              'subjectId': int.tryParse(item['subjectId'].toString()) ?? 0,
+              'subjectName': item['subjectName']?.toString() ?? '',
+              'standardId': int.tryParse(item['standardId'].toString()) ?? 0,
+              'standardName': item['standardName']?.toString() ?? '',
+              'icon': item['icon']?.toString() ?? 'quiz_outlined',
+              'createdAt': item['createdAt']?.toString() ?? '',
+            };
+          })
+          .take(3)
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        recentTests = loadedQuizzes;
+        isLoadingRecentTests = false;
+      });
+    } catch (e) {
+      debugPrint('Error loading recent quizzes: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        recentTestsError = 'Unable to load recent tests. Please try again.';
+        isLoadingRecentTests = false;
+      });
+    }
+  }
+
+  // ================================================================
   // BUILD
   // ================================================================
 
@@ -226,7 +244,9 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: const Color(0xFFF8FAFD),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadStandards,
+          onRefresh: () async {
+            await Future.wait([_loadStandards(), _loadRecentQuizzes()]);
+          },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
@@ -431,24 +451,62 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           // PROFILE
           // ----------------------------------------------------------
+          // GestureDetector(
+          //   onTap: () {
+          //     Navigator.push(
+          //       context,
+          //       MaterialPageRoute(builder: (context) => const ProfilePage()),
+          //     );
+          //   },
+          //   child: Container(
+          //     width: 48,
+          //     height: 48,
+          //     decoration: const BoxDecoration(
+          //       color: Color(0xFFE6F0FF),
+          //       shape: BoxShape.circle,
+          //     ),
+          //     child: const Icon(
+          //       Icons.person_rounded,
+          //       size: 32,
+          //       color: Color(0xFF2775E8),
+          //     ),
+          //   ),
+          // ),
           GestureDetector(
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ProfilePage()),
+                MaterialPageRoute(builder: (context) => const LoginPage()),
               );
             },
             child: Container(
-              width: 48,
-              height: 48,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE6F0FF),
-                shape: BoxShape.circle,
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2775E8),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2775E8).withValues(alpha: 0.18),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
-              child: const Icon(
-                Icons.person_rounded,
-                size: 32,
-                color: Color(0xFF2775E8),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.login_rounded, size: 19, color: Colors.white),
+                  SizedBox(width: 6),
+                  Text(
+                    'Login',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -806,7 +864,6 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF101A35),
                 ),
               ),
-
               TextButton(
                 onPressed: () {
                   Navigator.push(
@@ -845,41 +902,161 @@ class _HomePageState extends State<HomePage> {
 
           const SizedBox(height: 9),
 
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: 3,
-            separatorBuilder: (context, index) {
-              return const SizedBox(height: 10);
-            },
-            itemBuilder: (context, index) {
-              final test = recentTests[index];
+          if (isLoadingRecentTests)
+            _buildRecentTestsLoading()
+          else if (recentTestsError != null)
+            _buildRecentTestsError()
+          else if (recentTests.isEmpty)
+            _buildRecentTestsEmpty()
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: recentTests.length > 3 ? 3 : recentTests.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final test = recentTests[index];
 
-              return _RecentTestCard(
-                test: test,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => QuizDetailsPage(
-                        quizId: test['id'],
-                        quizTitle: test['title'],
-                        description: test['description'],
-                        questions: test['questions'],
-                        duration: test['duration'],
-                        difficulty: test['difficulty'],
-                        chapterId: test['chapterId'],
-                        chapterName: test['chapterName'],
-                        subjectId: test['subjectId'],
-                        subjectName: test['subjectName'],
-                        standardId: test['standardId'],
-                        standardName: test['standardName'],
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
+                return _RecentTestCard(
+                  test: test,
+                  onTap: () => _openRecentTest(context, test),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // OPEN RECENT QUIZ
+  // ================================================================
+
+  void _openRecentTest(BuildContext context, Map<String, dynamic> test) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => QuizDetailsPage(
+          quizId: int.tryParse(test['id'].toString()) ?? 0,
+          quizTitle: test['title']?.toString() ?? '',
+          description: test['description']?.toString() ?? '',
+          questions: int.tryParse(test['questions'].toString()) ?? 0,
+          duration: int.tryParse(test['duration'].toString()) ?? 0,
+          difficulty: test['difficulty']?.toString() ?? '',
+          chapterId: int.tryParse(test['chapterId'].toString()) ?? 0,
+          chapterName: test['chapterName']?.toString() ?? '',
+          subjectId: int.tryParse(test['subjectId'].toString()) ?? 0,
+          subjectName: test['subjectName']?.toString() ?? '',
+          standardId: int.tryParse(test['standardId'].toString()) ?? 0,
+          standardName: test['standardName']?.toString() ?? '',
+        ),
+      ),
+    );
+  }
+
+  // ================================================================
+  // RECENT TESTS LOADING
+  // ================================================================
+
+  Widget _buildRecentTestsLoading() {
+    return Column(
+      children: List.generate(3, (index) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: index == 2 ? 0 : 10),
+          child: Container(
+            height: 76,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: const Color(0xFFE9EDF4)),
+            ),
+            child: const Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF5B4BDB),
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  // ================================================================
+  // RECENT TESTS ERROR
+  // ================================================================
+
+  Widget _buildRecentTestsError() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFE8EBF2)),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 30,
+            color: Color(0xFF7B8498),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            recentTestsError ?? 'Unable to load recent tests.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 34,
+            child: ElevatedButton(
+              onPressed: _loadRecentQuizzes,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF5B4BDB),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Retry',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // RECENT TESTS EMPTY
+  // ================================================================
+
+  Widget _buildRecentTestsEmpty() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFE8EBF2)),
+      ),
+      child: const Column(
+        children: [
+          Icon(Icons.quiz_outlined, size: 35, color: Color(0xFF7B8498)),
+          SizedBox(height: 8),
+          Text(
+            'No recent tests available.',
+            style: TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
           ),
         ],
       ),
@@ -1079,6 +1256,47 @@ Color _parseColor(String? color, Color fallback) {
 // RECENT TEST CARD
 // ====================================================================
 
+Widget _buildDifficultyBadge(dynamic difficultyValue) {
+  final String difficulty = difficultyValue?.toString().trim() ?? '';
+
+  Color backgroundColor;
+  Color textColor;
+
+  switch (difficulty.toLowerCase()) {
+    case 'easy':
+      backgroundColor = const Color(0xFFE8F7EE);
+      textColor = const Color(0xFF159447);
+      break;
+    case 'medium':
+      backgroundColor = const Color(0xFFFFF3D9);
+      textColor = const Color(0xFFC47A00);
+      break;
+    case 'hard':
+      backgroundColor = const Color(0xFFFFE7E9);
+      textColor = const Color(0xFFD9363E);
+      break;
+    default:
+      backgroundColor = const Color(0xFFEAF2FF);
+      textColor = const Color(0xFF1767E8);
+  }
+
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    decoration: BoxDecoration(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: Text(
+      difficulty.isEmpty ? 'N/A' : difficulty,
+      style: TextStyle(
+        color: textColor,
+        fontSize: 9,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}
+
 class _RecentTestCard extends StatelessWidget {
   final Map<String, dynamic> test;
   final VoidCallback onTap;
@@ -1151,28 +1369,8 @@ class _RecentTestCard extends StatelessWidget {
                           ),
                         ),
 
-                        if (test['isNew'] == true) ...[
-                          const SizedBox(width: 6),
-
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF3042),
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: const Text(
-                              'New',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
+                        const SizedBox(width: 6),
+                        _buildDifficultyBadge(test['difficulty']),
                       ],
                     ),
 
