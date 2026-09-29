@@ -1723,53 +1723,6 @@ class _OptionCard extends StatelessWidget {
 }
 
 // ====================================================================
-// RESULT ROW
-// ====================================================================
-
-class _ResultRow extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-
-  const _ResultRow({
-    required this.icon,
-    required this.title,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: const Color(0xFF5B4BDB), size: 21),
-
-          const SizedBox(width: 10),
-
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-          ),
-
-          Text(
-            value,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ====================================================================
 // LEGEND ITEM
 // ====================================================================
 

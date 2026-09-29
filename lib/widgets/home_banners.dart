@@ -927,14 +927,14 @@ import '../pages/newly_launched.dart';
   // BANNER DOT
   // ================================================================
 
-  Widget _bannerDot({required bool active}) {
-    return Container(
-      width: active ? 15 : 8,
-      height: 8,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.white.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(10),
-      ),
-    );
-  }
+  // Widget _bannerDot({required bool active}) {
+  //   return Container(
+  //     width: active ? 15 : 8,
+  //     height: 8,
+  //     margin: const EdgeInsets.symmetric(horizontal: 4),
+  //     decoration: BoxDecoration(
+  //       color: active ? Colors.white : Colors.white.withValues(alpha: 0.35),
+  //       borderRadius: BorderRadius.circular(10),
+  //     ),
+  //   );
+  // }

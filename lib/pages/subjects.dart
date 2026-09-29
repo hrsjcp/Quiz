@@ -377,34 +377,34 @@ class _SubjectsPageState extends State<SubjectsPage> {
             ),
           ),
 
-          const SizedBox(height: 13),
+          // const SizedBox(height: 13),
 
-          // ----------------------------------------------------------
-          // CATEGORY CHIPS
-          // ----------------------------------------------------------
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: categories.length,
-              separatorBuilder: (context, index) {
-                return const SizedBox(width: 9);
-              },
-              itemBuilder: (context, index) {
-                return _CategoryChip(
-                  title: categories[index],
-                  selected: selectedCategory == index,
-                  onTap: () {
-                    setState(() {
-                      selectedCategory = index;
-                    });
-                  },
-                );
-              },
-            ),
-          ),
+          // // ----------------------------------------------------------
+          // // CATEGORY CHIPS
+          // // ----------------------------------------------------------
+          // SizedBox(
+          //   height: 40,
+          //   child: ListView.separated(
+          //     padding: const EdgeInsets.symmetric(horizontal: 16),
+          //     scrollDirection: Axis.horizontal,
+          //     physics: const BouncingScrollPhysics(),
+          //     itemCount: categories.length,
+          //     separatorBuilder: (context, index) {
+          //       return const SizedBox(width: 9);
+          //     },
+          //     itemBuilder: (context, index) {
+          //       return _CategoryChip(
+          //         title: categories[index],
+          //         selected: selectedCategory == index,
+          //         onTap: () {
+          //           setState(() {
+          //             selectedCategory = index;
+          //           });
+          //         },
+          //       );
+          //     },
+          //   ),
+          // ),
         ],
       ),
     );
@@ -603,64 +603,6 @@ class _SubjectsPageState extends State<SubjectsPage> {
             style: const TextStyle(fontSize: 14, color: Color(0xFF626E84)),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ====================================================================
-// CATEGORY CHIP
-// ====================================================================
-
-class _CategoryChip extends StatelessWidget {
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _CategoryChip({
-    required this.title,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 19),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF2166E8) : Colors.white,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: selected
-                  ? const Color(0xFF2166E8)
-                  : const Color(0xFFDCE5F4),
-            ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFF2166E8).withValues(alpha: 0.15),
-                      blurRadius: 7,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Text(
-            title,
-            style: TextStyle(
-              color: selected ? Colors.white : const Color(0xFF586783),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
       ),
     );
   }

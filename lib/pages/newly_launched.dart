@@ -546,8 +546,6 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
     final String title = content['title']?.toString() ?? 'Quiz';
 
-    final String description = content['description']?.toString() ?? '';
-
     final String difficulty = content['difficulty']?.toString() ?? 'Easy';
 
     final int questions = _toInt(content['questions']);
