@@ -32,9 +32,13 @@ class _ProfilePageState extends State<ProfilePage> {
   String? _profileImage;
 
   // Statistics are kept at zero until test_attempts is implemented.
+  int _testsAttempted = 0;
   int _testsCompleted = 0;
+  int _testsAbandoned = 0;
   int _totalQuestions = 0;
   int _correctAnswers = 0;
+  int _incorrectAnswers = 0;
+  double _accuracy = 0.0;
   int _studyStreak = 0;
 
   @override
@@ -98,6 +102,13 @@ class _ProfilePageState extends State<ProfilePage> {
               user['is_premium'].toString() == '1';
           _memberSince = memberSince;
           _profileImage = user['profile_image']?.toString();
+          _testsAttempted = int.tryParse(user['total_tests']?.toString() ?? '0') ?? 0;
+          _testsCompleted = int.tryParse(user['total_completed']?.toString() ?? '0') ?? 0;
+          _testsAbandoned = int.tryParse(user['total_abandoned']?.toString() ?? '0') ?? 0;
+          _totalQuestions = int.tryParse(user['total_questions']?.toString() ?? '0') ?? 0;
+          _correctAnswers = int.tryParse(user['total_correct']?.toString() ?? '0') ?? 0;
+          _incorrectAnswers = int.tryParse(user['total_incorrect']?.toString() ?? '0') ?? 0;
+          _accuracy = double.tryParse(user['percentage']?.toString() ?? '0') ?? 0.0;
           _isLoading = false;
         });
       } else {
@@ -543,27 +554,47 @@ class _ProfilePageState extends State<ProfilePage> {
               Expanded(
                 child: _ProfileStatCard(
                   icon: Icons.quiz_outlined,
-                  value: '$_testsCompleted',
+                  value: '$_testsAttempted',
                   label: 'Tests',
                   iconColor: const Color(0xFF1769E0),
                   backgroundColor: const Color(0xFFEAF2FF),
                 ),
               ),
-
               const SizedBox(width: 7),
-
               Expanded(
                 child: _ProfileStatCard(
-                  icon: Icons.help_outline_rounded,
-                  value: '$_totalQuestions',
-                  label: 'Questions',
-                  iconColor: const Color(0xFF7A4FE8),
-                  backgroundColor: const Color(0xFFF0EAFE),
+                  icon: Icons.check_circle_outline_rounded,
+                  value: '$_testsCompleted',
+                  label: 'Completed',
+                  iconColor: const Color(0xFF0DAA70),
+                  backgroundColor: const Color(0xFFE7FAF2),
                 ),
               ),
-
               const SizedBox(width: 7),
-
+              Expanded(
+                child: _ProfileStatCard(
+                  icon: Icons.cancel_outlined,
+                  value: '$_testsAbandoned',
+                  label: 'Abandoned',
+                  iconColor: const Color.fromARGB(255, 254, 124, 84),
+                  backgroundColor: const Color.fromARGB(255, 255, 215, 203),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _ProfileStatCard(
+                  icon: Icons.quiz_outlined,
+                  value: '$_totalQuestions',
+                  label: 'Questions',
+                  iconColor: const Color(0xFF1769E0),
+                  backgroundColor: const Color(0xFFEAF2FF),
+                ),
+              ),
+              const SizedBox(width: 7),
               Expanded(
                 child: _ProfileStatCard(
                   icon: Icons.check_circle_outline_rounded,
@@ -571,6 +602,16 @@ class _ProfilePageState extends State<ProfilePage> {
                   label: 'Correct',
                   iconColor: const Color(0xFF0DAA70),
                   backgroundColor: const Color(0xFFE7FAF2),
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: _ProfileStatCard(
+                  icon: Icons.cancel_outlined,
+                  value: '$_incorrectAnswers',
+                  label: 'Incorrect',
+                  iconColor: const Color.fromARGB(255, 254, 124, 84),
+                  backgroundColor: const Color.fromARGB(255, 255, 215, 203),
                 ),
               ),
             ],
@@ -627,7 +668,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 child: Center(
                   child: Text(
-                    '${(accuracy * 100).round()}%',
+                    '${(_accuracy).round()}%',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -787,43 +828,50 @@ class _ProfilePageState extends State<ProfilePage> {
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
               children: [
-                _AchievementItem(
-                  icon: Icons.local_fire_department_rounded,
-                  title: '7 Day',
-                  subtitle: 'Streak',
-                  color: const Color(0xFFF39A00),
-                  background: const Color(0xFFFFF4DF),
-                ),
+                if (_isPremium)
+                  _AchievementItem(
+                    icon: Icons.workspace_premium_rounded,
+                    title: 'Premium',
+                    subtitle: 'Member',
+                    color: const Color(0xFFE0445A),
+                    background: const Color(0xFFFDE8ED),
+                  ),
 
-                const SizedBox(width: 8),
+                if (_studyStreak >= 7)
+                  _AchievementItem(
+                    icon: Icons.local_fire_department_rounded,
+                    title: '7 Day',
+                    subtitle: 'Streak',
+                    color: const Color(0xFFF39A00),
+                    background: const Color(0xFFFFF4DF),
+                  ),
 
-                _AchievementItem(
-                  icon: Icons.quiz_rounded,
-                  title: '10+',
-                  subtitle: 'Tests',
-                  color: const Color(0xFF1769E0),
-                  background: const Color(0xFFEAF2FF),
-                ),
+                if (_testsCompleted > 10)
+                  _AchievementItem(
+                    icon: Icons.quiz_rounded,
+                    title: '10+',
+                    subtitle: 'Tests',
+                    color: const Color(0xFF1769E0),
+                    background: const Color(0xFFEAF2FF),
+                  ),
 
-                const SizedBox(width: 8),
+                if (_accuracy >= 75)
+                  _AchievementItem(
+                    icon: Icons.star_rounded,
+                    title: '75%',
+                    subtitle: 'Accuracy',
+                    color: const Color(0xFF7A4FE8),
+                    background: const Color(0xFFF0EAFE),
+                  ),
 
-                _AchievementItem(
-                  icon: Icons.star_rounded,
-                  title: '75%',
-                  subtitle: 'Accuracy',
-                  color: const Color(0xFF7A4FE8),
-                  background: const Color(0xFFF0EAFE),
-                ),
-
-                const SizedBox(width: 8),
-
-                _AchievementItem(
-                  icon: Icons.check_circle_rounded,
-                  title: '300+',
-                  subtitle: 'Correct',
-                  color: const Color(0xFF0DAA70),
-                  background: const Color(0xFFE7FAF2),
-                ),
+                if (_correctAnswers > 300)
+                  _AchievementItem(
+                    icon: Icons.check_circle_rounded,
+                    title: '300+',
+                    subtitle: 'Correct',
+                    color: const Color(0xFF0DAA70),
+                    background: const Color(0xFFE7FAF2),
+                  ),
               ],
             ),
           ),
