@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/api_constants.dart';
 import 'register_page.dart';
@@ -57,6 +58,10 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _login() async {
     FocusScope.of(context).unfocus();
 
+    // --------------------------------------------------------------
+    // Validate form
+    // --------------------------------------------------------------
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -70,82 +75,243 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      final url = Uri.parse('$baseUrl/login-user.php');
+      // ------------------------------------------------------------
+      // API URL
+      // ------------------------------------------------------------
+
+      final Uri url = Uri.parse('$baseUrl/login-user.php');
+
+      // ------------------------------------------------------------
+      // Request body
+      // ------------------------------------------------------------
 
       final Map<String, dynamic> requestBody = {
         'user_id': _userIdController.text.trim(),
         'password': _passwordController.text,
       };
 
-      debugPrint('Login API URL: $url');
+      debugPrint('==========================================');
+      debugPrint('LOGIN API');
+      debugPrint('==========================================');
+      debugPrint('URL: $url');
+      debugPrint('User ID: ${_userIdController.text.trim()}');
 
-      debugPrint('Login User ID: ${_userIdController.text.trim()}');
+      // ------------------------------------------------------------
+      // API request
+      // ------------------------------------------------------------
 
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode(requestBody),
-      );
+      final http.Response response = await http
+          .post(
+            url,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 20));
 
-      debugPrint('Login API Status: ${response.statusCode}');
+      debugPrint('Status Code: ${response.statusCode}');
 
-      debugPrint('Login API Response: ${response.body}');
+      debugPrint('Response: ${response.body}');
+
+      // ------------------------------------------------------------
+      // Parse JSON
+      // ------------------------------------------------------------
 
       Map<String, dynamic> responseData;
 
       try {
-        responseData = jsonDecode(response.body);
-      } catch (_) {
+        final dynamic decoded = jsonDecode(response.body);
+
+        if (decoded is! Map<String, dynamic>) {
+          throw Exception('Invalid response format from server.');
+        }
+
+        responseData = decoded;
+      } catch (e) {
+        debugPrint('JSON Parse Error: $e');
+
         throw Exception('Invalid response received from server.');
       }
 
-      if (response.statusCode != 200) {
-        throw Exception(responseData['message'] ?? 'Unable to login.');
-      }
+      // ------------------------------------------------------------
+      // HTTP status check
+      // ------------------------------------------------------------
 
-      if (responseData['success'] != true) {
+      if (response.statusCode != 200) {
         throw Exception(
-          responseData['message'] ?? 'Invalid user ID or password.',
+          responseData['message']?.toString() ?? 'Unable to login.',
         );
       }
 
-      if (!mounted) return;
+      // ------------------------------------------------------------
+      // API success check
+      // ------------------------------------------------------------
 
-      _showSuccessMessage(responseData['message'] ?? 'Login successful.');
+      if (responseData['success'] != true) {
+        throw Exception(
+          responseData['message']?.toString() ?? 'Invalid user ID or password.',
+        );
+      }
 
       // ------------------------------------------------------------
-      // TODO:
-      // Save logged-in user data locally here.
-      //
-      // We can implement SharedPreferences/session
-      // after the Login API is finalized.
+      // Save login session
+      // ------------------------------------------------------------
+
+      await _saveLoginSession(responseData);
+
+      if (!mounted) {
+        return;
+      }
+
+      // ------------------------------------------------------------
+      // Success message
+      // ------------------------------------------------------------
+
+      _showSuccessMessage(
+        responseData['message']?.toString() ?? 'Login successful.',
+      );
+
+      // ------------------------------------------------------------
+      // Small delay so user can see success message
       // ------------------------------------------------------------
 
       await Future.delayed(const Duration(milliseconds: 700));
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
-      // Go back to Home page.
-      //
-      // Since Login was opened from Home, popping removes
-      // the Login page and returns to Home.
+      // ------------------------------------------------------------
+      // Go back to Home Page
+      // ------------------------------------------------------------
+
       Navigator.pop(context);
-    } catch (e) {
-      debugPrint('Login API Error: $e');
+    } on Exception catch (e) {
+      debugPrint('Login Error: $e');
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       _showErrorMessage(e.toString().replaceFirst('Exception: ', ''));
+    } catch (e) {
+      debugPrint('Unexpected Login Error: $e');
+
+      if (!mounted) {
+        return;
+      }
+
+      _showErrorMessage('Something went wrong. Please try again.');
     } finally {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       setState(() {
         _isLoading = false;
       });
     }
+  }
+
+  // ================================================================
+  // SAVE LOGIN SESSION
+  // ================================================================
+
+  Future<void> _saveLoginSession(Map<String, dynamic> responseData) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    // --------------------------------------------------------------
+    // Get user object from API response
+    //
+    // Expected API response structure:
+    //
+    // {
+    //   "success": true,
+    //   "message": "Login successful.",
+    //   "user": {
+    //      "id": 1,
+    //      "user_id": "USR0000001",
+    //      "name": "John",
+    //      "email": "john@example.com",
+    //      ...
+    //   }
+    // }
+    // --------------------------------------------------------------
+
+    final dynamic userData = responseData['user'];
+
+    // --------------------------------------------------------------
+    // Save login status
+    // --------------------------------------------------------------
+
+    await prefs.setBool('is_logged_in', true);
+
+    // --------------------------------------------------------------
+    // Save complete user object
+    // --------------------------------------------------------------
+
+    if (userData is Map<String, dynamic>) {
+      await prefs.setString('logged_in_user', jsonEncode(userData));
+
+      // ------------------------------------------------------------
+      // Save commonly used fields separately
+      // ------------------------------------------------------------
+
+      if (userData['id'] != null) {
+        await prefs.setString('user_id', userData['id'].toString());
+      }
+
+      if (userData['user_id'] != null) {
+        await prefs.setString('user_code', userData['user_id'].toString());
+      }
+
+      if (userData['name'] != null) {
+        await prefs.setString('user_name', userData['name'].toString());
+      }
+
+      if (userData['email'] != null) {
+        await prefs.setString('user_email', userData['email'].toString());
+      }
+
+      if (userData['mobile'] != null) {
+        await prefs.setString('user_mobile', userData['mobile'].toString());
+      }
+
+      if (userData['standard_id'] != null) {
+        await prefs.setString(
+          'standard_id',
+          userData['standard_id'].toString(),
+        );
+      }
+
+      if (userData['is_premium'] != null) {
+        final dynamic premiumValue = userData['is_premium'];
+
+        final bool isPremium =
+            premiumValue == true || premiumValue == 1 || premiumValue == '1';
+
+        await prefs.setBool('is_premium', isPremium);
+      }
+
+      if (userData['profile_image'] != null) {
+        await prefs.setString(
+          'profile_image',
+          userData['profile_image'].toString(),
+        );
+      }
+    }
+
+    // --------------------------------------------------------------
+    // Also save complete API response
+    //
+    // This can be useful later if we need additional fields.
+    // --------------------------------------------------------------
+
+    await prefs.setString('login_response', jsonEncode(responseData));
+
+    debugPrint('Login session saved successfully.');
   }
 
   // ================================================================
@@ -164,7 +330,9 @@ class _LoginPageState extends State<LoginPage> {
                 color: Colors.white,
                 size: 21,
               ),
+
               const SizedBox(width: 10),
+
               Expanded(
                 child: Text(
                   message,
@@ -176,9 +344,13 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ],
           ),
+
           backgroundColor: const Color(0xFF159447),
+
           behavior: SnackBarBehavior.floating,
+
           margin: const EdgeInsets.all(16),
+
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -197,13 +369,16 @@ class _LoginPageState extends State<LoginPage> {
         SnackBar(
           content: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+
             children: [
               const Icon(
                 Icons.error_outline_rounded,
                 color: Colors.white,
                 size: 21,
               ),
+
               const SizedBox(width: 10),
+
               Expanded(
                 child: Text(
                   message,
@@ -215,9 +390,13 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ],
           ),
+
           backgroundColor: const Color(0xFFD9363E),
+
           behavior: SnackBarBehavior.floating,
+
           margin: const EdgeInsets.all(16),
+
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -315,6 +494,7 @@ class _LoginPageState extends State<LoginPage> {
 
           child: Material(
             color: Colors.white,
+
             borderRadius: BorderRadius.circular(12),
 
             child: InkWell(
@@ -340,6 +520,7 @@ class _LoginPageState extends State<LoginPage> {
         // ------------------------------------------------------------
         Row(
           mainAxisSize: MainAxisSize.min,
+
           children: [
             Container(
               width: 30,
@@ -361,6 +542,7 @@ class _LoginPageState extends State<LoginPage> {
 
             const Text(
               'Quiz App',
+
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -394,6 +576,7 @@ class _LoginPageState extends State<LoginPage> {
 
           decoration: BoxDecoration(
             color: const Color(0xFFE6F0FF),
+
             borderRadius: BorderRadius.circular(22),
 
             boxShadow: [
@@ -421,6 +604,7 @@ class _LoginPageState extends State<LoginPage> {
         // ------------------------------------------------------------
         const Text(
           'Welcome Back',
+
           textAlign: TextAlign.center,
 
           style: TextStyle(
@@ -435,6 +619,7 @@ class _LoginPageState extends State<LoginPage> {
 
         const Text(
           'Login to continue your learning journey',
+
           textAlign: TextAlign.center,
 
           style: TextStyle(
@@ -472,6 +657,7 @@ class _LoginPageState extends State<LoginPage> {
             prefixIcon: Icons.person_outline_rounded,
             textInputAction: TextInputAction.next,
             keyboardType: TextInputType.text,
+
             validator: (value) {
               final String userId = value?.trim() ?? '';
 
@@ -577,6 +763,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         Text(
                           'Login',
+
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -713,6 +900,7 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         const Text(
           "Don't have an account?",
+
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w500,
@@ -736,6 +924,7 @@ class _LoginPageState extends State<LoginPage> {
 
           child: const Text(
             'Register',
+
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
@@ -754,6 +943,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildFooter() {
     return const Text(
       'Login securely to access your quiz history and progress.',
+
       textAlign: TextAlign.center,
 
       style: TextStyle(fontSize: 10.5, height: 1.4, color: Color(0xFF8993A7)),

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/api_constants.dart';
 import '../widgets/home_banners.dart';
@@ -23,6 +24,13 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   static const String baseUrl = ApiConstants.baseUrl;
+
+  // ================================================================
+  // LOGIN SESSION
+  // ================================================================
+
+  bool _isLoggedIn = false;
+  String _userName = 'Student';
 
   // ================================================================
   // API
@@ -69,10 +77,41 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
 
+    _loadLoginSession();
     _loadStandards();
     _loadRecentQuizzes();
 
     _startBannerTimer();
+  }
+
+  // ================================================================
+  // LOAD LOGIN SESSION
+  // ================================================================
+
+  Future<void> _loadLoginSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final bool loggedIn = prefs.getBool('is_logged_in') ?? false;
+
+      final String userName = prefs.getString('user_name') ?? 'Student';
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoggedIn = loggedIn;
+        _userName = userName.isNotEmpty ? userName : 'Student';
+      });
+    } catch (e) {
+      debugPrint('Error loading login session: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoggedIn = false;
+        _userName = 'Student';
+      });
+    }
   }
 
   // ================================================================
@@ -245,7 +284,11 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            await Future.wait([_loadStandards(), _loadRecentQuizzes()]);
+            await Future.wait([
+              _loadLoginSession(),
+              _loadStandards(),
+              _loadRecentQuizzes(),
+            ]);
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
@@ -332,37 +375,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ================================================================
-  // BANNER INDICATORS
-  // ================================================================
-
-  Widget _buildBannerIndicators() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [_buildBannerDot(0), _buildBannerDot(1), _buildBannerDot(2)],
-    );
-  }
-
-  // ================================================================
-  // SINGLE BANNER DOT
-  // ================================================================
-
-  Widget _buildBannerDot(int index) {
-    final bool active = _currentBanner == index;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeInOut,
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      width: active ? 18 : 6,
-      height: 6,
-      decoration: BoxDecoration(
-        color: active ? const Color(0xFF5B4BDB) : const Color(0xFFD5D8E2),
-        borderRadius: BorderRadius.circular(10),
-      ),
-    );
-  }
-
-  // ================================================================
   // HEADER
   // ================================================================
 
@@ -372,21 +384,26 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // ----------------------------------------------------------
+          // GREETING
+          // ----------------------------------------------------------
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'Hello, Student!',
-                  style: TextStyle(
+                  'Hello, $_userName!',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF101A35),
                     height: 1.1,
                   ),
                 ),
-                SizedBox(height: 3),
-                Text(
+                const SizedBox(height: 3),
+                const Text(
                   'Keep learning, keep growing',
                   style: TextStyle(
                     fontSize: 13,
@@ -430,7 +447,6 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-
               Positioned(
                 right: 5,
                 top: 4,
@@ -449,68 +465,107 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(width: 9),
 
           // ----------------------------------------------------------
-          // PROFILE
+          // PROFILE / LOGIN
           // ----------------------------------------------------------
-          // GestureDetector(
-          //   onTap: () {
-          //     Navigator.push(
-          //       context,
-          //       MaterialPageRoute(builder: (context) => const ProfilePage()),
-          //     );
-          //   },
-          //   child: Container(
-          //     width: 48,
-          //     height: 48,
-          //     decoration: const BoxDecoration(
-          //       color: Color(0xFFE6F0FF),
-          //       shape: BoxShape.circle,
-          //     ),
-          //     child: const Icon(
-          //       Icons.person_rounded,
-          //       size: 32,
-          //       color: Color(0xFF2775E8),
-          //     ),
-          //   ),
-          // ),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const LoginPage()),
-              );
-            },
-            child: Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2775E8),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF2775E8).withValues(alpha: 0.18),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+          if (_isLoggedIn)
+            GestureDetector(
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ProfilePage()),
+                );
+
+                // Refresh login state after returning.
+                await _loadLoginSession();
+              },
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE6F0FF),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.person_rounded,
+                  size: 25,
+                  color: Color(0xFF2775E8),
+                ),
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.login_rounded, size: 19, color: Colors.white),
-                  SizedBox(width: 6),
-                  Text(
-                    'Login',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+            )
+          else
+            GestureDetector(
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginPage()),
+                );
+
+                // Check if login was successful.
+                await _loadLoginSession();
+              },
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2775E8),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF2775E8).withValues(alpha: 0.18),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.login_rounded, size: 19, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text(
+                      'Login',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
+      ),
+    );
+  }
+
+  // ================================================================
+  // BANNER INDICATORS
+  // ================================================================
+
+  Widget _buildBannerIndicators() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [_buildBannerDot(0), _buildBannerDot(1), _buildBannerDot(2)],
+    );
+  }
+
+  // ================================================================
+  // SINGLE BANNER DOT
+  // ================================================================
+
+  Widget _buildBannerDot(int index) {
+    final bool active = _currentBanner == index;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      width: active ? 18 : 6,
+      height: 6,
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFF5B4BDB) : const Color(0xFFD5D8E2),
+        borderRadius: BorderRadius.circular(10),
       ),
     );
   }
@@ -539,15 +594,12 @@ class _HomePageState extends State<HomePage> {
         child: Row(
           children: [
             const SizedBox(width: 14),
-
             const Icon(
               Icons.search_rounded,
               size: 25,
               color: Color(0xFF65728C),
             ),
-
             const SizedBox(width: 10),
-
             const Expanded(
               child: TextField(
                 textInputAction: TextInputAction.search,
@@ -564,7 +616,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
             Container(
               width: 36,
               height: 36,
@@ -609,7 +660,6 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF101A35),
                 ),
               ),
-
               TextButton(
                 onPressed: () {
                   Navigator.push(
@@ -783,17 +833,13 @@ class _HomePageState extends State<HomePage> {
             size: 30,
             color: Color(0xFF7B8498),
           ),
-
           const SizedBox(height: 8),
-
           Text(
             standardsError ?? 'Unable to load standards.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
           ),
-
           const SizedBox(height: 10),
-
           SizedBox(
             height: 34,
             child: ElevatedButton(
@@ -1253,7 +1299,7 @@ Color _parseColor(String? color, Color fallback) {
 }
 
 // ====================================================================
-// RECENT TEST CARD
+// RECENT TEST DIFFICULTY BADGE
 // ====================================================================
 
 Widget _buildDifficultyBadge(dynamic difficultyValue) {
@@ -1267,14 +1313,17 @@ Widget _buildDifficultyBadge(dynamic difficultyValue) {
       backgroundColor = const Color(0xFFE8F7EE);
       textColor = const Color(0xFF159447);
       break;
+
     case 'medium':
       backgroundColor = const Color(0xFFFFF3D9);
       textColor = const Color(0xFFC47A00);
       break;
+
     case 'hard':
       backgroundColor = const Color(0xFFFFE7E9);
       textColor = const Color(0xFFD9363E);
       break;
+
     default:
       backgroundColor = const Color(0xFFEAF2FF);
       textColor = const Color(0xFF1767E8);
@@ -1296,6 +1345,10 @@ Widget _buildDifficultyBadge(dynamic difficultyValue) {
     ),
   );
 }
+
+// ====================================================================
+// RECENT TEST CARD
+// ====================================================================
 
 class _RecentTestCard extends StatelessWidget {
   final Map<String, dynamic> test;
@@ -1358,7 +1411,7 @@ class _RecentTestCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            test['title'],
+                            test['title']?.toString() ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1368,7 +1421,6 @@ class _RecentTestCard extends StatelessWidget {
                             ),
                           ),
                         ),
-
                         const SizedBox(width: 6),
                         _buildDifficultyBadge(test['difficulty']),
                       ],

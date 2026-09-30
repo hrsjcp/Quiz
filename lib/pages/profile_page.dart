@@ -1,21 +1,216 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-class ProfilePage extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../utils/api_constants.dart';
+
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  static const String baseUrl = ApiConstants.baseUrl;
+
   // ================================================================
-  // STATIC PROFILE DATA
+  // USER DATA
   // ================================================================
 
-  static const String studentName = 'Rahul Sharma';
-  static const String studentEmail = 'rahul.sharma@gmail.com';
-  static const String standard = 'Standard 10';
-  static const String memberSince = 'January 2026';
+  bool _isLoading = true;
+  bool _isLoggingOut = false;
 
-  static const int testsCompleted = 24;
-  static const int totalQuestions = 480;
-  static const int correctAnswers = 372;
-  static const int studyStreak = 7;
+  String _userId = '';
+  String _studentName = 'Student';
+  String _studentEmail = '';
+  String _standard = 'Standard';
+  bool _isPremium = false;
+  String _memberSince = '';
+  String? _profileImage;
+
+  // Statistics are kept at zero until test_attempts is implemented.
+  int _testsCompleted = 0;
+  int _totalQuestions = 0;
+  int _correctAnswers = 0;
+  int _studyStreak = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserInfo();
+  }
+
+  Future<void> _loadUserInfo() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userCode =
+          prefs.getString('user_code') ?? prefs.getString('user_id') ?? '';
+
+      if (userCode.isEmpty) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      final url = Uri.parse(
+        '$baseUrl/user-info.php?user_id=${Uri.encodeQueryComponent(userCode)}',
+      );
+
+      final response = await http.get(
+        url,
+        headers: const {'Accept': 'application/json'},
+      );
+
+      final Map<String, dynamic> responseData =
+          jsonDecode(response.body) as Map<String, dynamic>;
+
+      if (response.statusCode == 200 && responseData['success'] == true) {
+        final user = Map<String, dynamic>.from(responseData['user'] as Map);
+
+        final createdAt = user['created_at']?.toString() ?? '';
+        String memberSince = '';
+        if (createdAt.isNotEmpty) {
+          final parsedDate = DateTime.tryParse(
+            createdAt.replaceFirst(' ', 'T'),
+          );
+          if (parsedDate != null) {
+            memberSince = _formatMemberSince(parsedDate);
+          } else {
+            memberSince = createdAt.split(' ').first;
+          }
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _userId = user['user_id']?.toString() ?? userCode;
+          _studentName = user['name']?.toString() ?? 'Student';
+          _studentEmail = user['email']?.toString() ?? '';
+          _standard =
+              user['standard']?.toString() ??
+              (user['standard_id'] != null
+                  ? 'Std ${user['standard_id']}'
+                  : 'Standard');
+          _isPremium =
+              user['is_premium'] == true ||
+              user['is_premium'].toString() == '1';
+          _memberSince = memberSince;
+          _profileImage = user['profile_image']?.toString();
+          _isLoading = false;
+        });
+      } else {
+        throw Exception(
+          responseData['message'] ?? 'Unable to load user information.',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error loading user information: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to load profile information.')),
+      );
+    }
+  }
+
+  String _formatMemberSince(DateTime date) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
+  }
+
+  Future<void> _showLogoutDialog() async {
+    if (_isLoggingOut) return;
+
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            'Logout',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF101A35),
+            ),
+          ),
+          content: const Text(
+            'Are you sure you want to logout from your account?',
+            style: TextStyle(fontSize: 13, color: Color(0xFF65728A)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(foregroundColor: Color(0xFFE0445A)),
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout == true) {
+      await _logout();
+    }
+  }
+
+  Future<void> _logout() async {
+    setState(() => _isLoggingOut = true);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Remove every value stored during the login process.
+      await prefs.remove('is_logged_in');
+      await prefs.remove('logged_in_user');
+      await prefs.remove('user_id');
+      await prefs.remove('user_code');
+      await prefs.remove('user_name');
+      await prefs.remove('user_email');
+      await prefs.remove('user_mobile');
+      await prefs.remove('standard_id');
+      await prefs.remove('is_premium');
+      await prefs.remove('profile_image');
+      await prefs.remove('login_response');
+
+      if (!mounted) return;
+
+      // Return to HomePage. HomePage will reload the session and
+      // change the profile icon back to the Login button.
+      Navigator.pop(context);
+    } catch (e) {
+      debugPrint('Logout error: $e');
+
+      if (!mounted) return;
+
+      setState(() => _isLoggingOut = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to logout. Please try again.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,31 +222,37 @@ class ProfilePage extends StatelessWidget {
             _buildHeader(),
 
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-                child: Column(
-                  children: [
-                    _buildProfileCard(),
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF1769E0),
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                      child: Column(
+                        children: [
+                          _buildProfileCard(),
 
-                    const SizedBox(height: 12),
+                          const SizedBox(height: 12),
 
-                    _buildStatisticsCard(),
+                          _buildStatisticsCard(),
 
-                    const SizedBox(height: 12),
+                          const SizedBox(height: 12),
 
-                    _buildPerformanceCard(),
+                          _buildPerformanceCard(),
 
-                    const SizedBox(height: 12),
+                          const SizedBox(height: 12),
 
-                    _buildAchievementsCard(),
+                          _buildAchievementsCard(),
 
-                    const SizedBox(height: 12),
+                          const SizedBox(height: 12),
 
-                    _buildSettingsCard(),
-                  ],
-                ),
-              ),
+                          _buildSettingsCard(),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -152,11 +353,27 @@ class ProfilePage extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  color: Colors.white,
-                  size: 40,
-                ),
+                child: _profileImage != null && _profileImage!.trim().isNotEmpty
+                    ? ClipOval(
+                        child: Image.network(
+                          _profileImage!,
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.person_rounded,
+                              color: Colors.white,
+                              size: 40,
+                            );
+                          },
+                        ),
+                      )
+                    : const Icon(
+                        Icons.person_rounded,
+                        color: Colors.white,
+                        size: 40,
+                      ),
               ),
 
               const SizedBox(width: 12),
@@ -169,7 +386,7 @@ class ProfilePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      studentName,
+                      _studentName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -182,7 +399,7 @@ class ProfilePage extends StatelessWidget {
                     const SizedBox(height: 3),
 
                     Text(
-                      studentEmail,
+                      _studentEmail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -199,13 +416,15 @@ class ProfilePage extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEAF2FF),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            standard,
+                            _standard,
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -218,17 +437,21 @@ class ProfilePage extends StatelessWidget {
 
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEAF2FF),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            "Normal",
-                            style: const TextStyle(
+                            _isPremium ? 'Premium' : 'Normal',
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1769E0),
+                              color: _isPremium
+                                  ? const Color.fromARGB(255, 255, 18, 18)
+                                  : const Color(0xFF1769E0),
                             ),
                           ),
                         ),
@@ -269,8 +492,8 @@ class ProfilePage extends StatelessWidget {
 
                 const Spacer(),
 
-                const Text(
-                  memberSince,
+                Text(
+                  _memberSince,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -320,7 +543,7 @@ class ProfilePage extends StatelessWidget {
               Expanded(
                 child: _ProfileStatCard(
                   icon: Icons.quiz_outlined,
-                  value: '$testsCompleted',
+                  value: '$_testsCompleted',
                   label: 'Tests',
                   iconColor: const Color(0xFF1769E0),
                   backgroundColor: const Color(0xFFEAF2FF),
@@ -332,7 +555,7 @@ class ProfilePage extends StatelessWidget {
               Expanded(
                 child: _ProfileStatCard(
                   icon: Icons.help_outline_rounded,
-                  value: '$totalQuestions',
+                  value: '$_totalQuestions',
                   label: 'Questions',
                   iconColor: const Color(0xFF7A4FE8),
                   backgroundColor: const Color(0xFFF0EAFE),
@@ -344,7 +567,7 @@ class ProfilePage extends StatelessWidget {
               Expanded(
                 child: _ProfileStatCard(
                   icon: Icons.check_circle_outline_rounded,
-                  value: '$correctAnswers',
+                  value: '$_correctAnswers',
                   label: 'Correct',
                   iconColor: const Color(0xFF0DAA70),
                   backgroundColor: const Color(0xFFE7FAF2),
@@ -362,9 +585,9 @@ class ProfilePage extends StatelessWidget {
   // ================================================================
 
   Widget _buildPerformanceCard() {
-    final double accuracy = totalQuestions == 0
+    final double accuracy = _totalQuestions == 0
         ? 0
-        : correctAnswers / totalQuestions;
+        : _correctAnswers / _totalQuestions;
 
     return Container(
       width: double.infinity,
@@ -446,8 +669,8 @@ class ProfilePage extends StatelessWidget {
                     const SizedBox(height: 4),
 
                     Text(
-                      '$correctAnswers correct out of '
-                      '$totalQuestions questions',
+                      '$_correctAnswers correct out of '
+                      '$_totalQuestions questions',
                       style: const TextStyle(
                         fontSize: 9,
                         color: Color(0xFF65728A),
@@ -513,7 +736,7 @@ class ProfilePage extends StatelessWidget {
                 ),
 
                 Text(
-                  '$studyStreak Days',
+                  '$_studyStreak Days',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -677,7 +900,7 @@ class ProfilePage extends StatelessWidget {
             subtitle: 'Sign out from your account',
             iconColor: const Color(0xFFE0445A),
             showDivider: false,
-            onTap: () {},
+            onTap: _showLogoutDialog,
           ),
         ],
       ),
