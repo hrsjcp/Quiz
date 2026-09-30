@@ -1,0 +1,639 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'info_screen.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  late AnimationController _logoController;
+  late AnimationController _contentController;
+  late AnimationController _backgroundController;
+
+  late Animation<double> _logoScale;
+  late Animation<double> _logoRotation;
+  late Animation<double> _contentFade;
+  late Animation<Offset> _contentSlide;
+  late Animation<double> _backgroundScale;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // ---------------------------------------------------------------
+    // Logo animation
+    // ---------------------------------------------------------------
+
+    _logoController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+
+    _logoScale = CurvedAnimation(
+      parent: _logoController,
+      curve: Curves.elasticOut,
+    );
+
+    _logoRotation = Tween<double>(begin: -0.08, end: 0).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.easeOutBack),
+    );
+
+    // ---------------------------------------------------------------
+    // Content animation
+    // ---------------------------------------------------------------
+
+    _contentController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+
+    _contentFade = CurvedAnimation(
+      parent: _contentController,
+      curve: Curves.easeIn,
+    );
+
+    _contentSlide =
+        Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _contentController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
+
+    // ---------------------------------------------------------------
+    // Background animation
+    // ---------------------------------------------------------------
+
+    _backgroundController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    );
+
+    _backgroundScale = Tween<double>(begin: 0.85, end: 1.15).animate(
+      CurvedAnimation(parent: _backgroundController, curve: Curves.easeInOut),
+    );
+
+    // Start animations
+    _logoController.forward();
+
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (mounted) {
+        _contentController.forward();
+      }
+    });
+
+    _backgroundController.repeat(reverse: true);
+
+    // Go to Info Screen
+    _openInfoScreen();
+  }
+
+  Future<void> _openInfoScreen() async {
+    await Future.delayed(const Duration(milliseconds: 2600));
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) {
+          return const InfoScreen();
+        },
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _logoController.dispose();
+    _contentController.dispose();
+    _backgroundController.dispose();
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Size size = MediaQuery.of(context).size;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D4ED8),
+
+      body: Stack(
+        children: [
+          // ==========================================================
+          // ANIMATED BACKGROUND
+          // ==========================================================
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _backgroundScale,
+              builder: (context, child) {
+                return Transform.scale(
+                  scale: _backgroundScale.value,
+
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+
+                        colors: [
+                          Color(0xFF1769FF),
+                          Color(0xFF2855D9),
+                          Color(0xFF5630D8),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // ==========================================================
+          // DECORATIVE CIRCLES
+          // ==========================================================
+          Positioned(
+            top: -90,
+            right: -80,
+            child: _GlowCircle(
+              size: 240,
+              color: Colors.white.withOpacity(0.08),
+            ),
+          ),
+
+          Positioned(
+            bottom: -100,
+            left: -80,
+            child: _GlowCircle(
+              size: 260,
+              color: Colors.white.withOpacity(0.07),
+            ),
+          ),
+
+          Positioned(
+            top: size.height * 0.30,
+            right: -50,
+            child: _GlowCircle(
+              size: 130,
+              color: Colors.white.withOpacity(0.05),
+            ),
+          ),
+
+          // ==========================================================
+          // DECORATIVE DOTS
+          // ==========================================================
+          const Positioned(top: 120, left: 45, child: _DecorativeDot(size: 8)),
+
+          const Positioned(top: 175, right: 60, child: _DecorativeDot(size: 6)),
+
+          const Positioned(
+            bottom: 190,
+            right: 45,
+            child: _DecorativeDot(size: 9),
+          ),
+
+          const Positioned(
+            bottom: 130,
+            left: 55,
+            child: _DecorativeDot(size: 6),
+          ),
+
+          // ==========================================================
+          // MAIN CONTENT
+          // ==========================================================
+          SafeArea(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+
+                children: [
+                  // ==================================================
+                  // LOGO
+                  // ==================================================
+                  AnimatedBuilder(
+                    animation: _logoController,
+                    builder: (context, child) {
+                      return Transform.rotate(
+                        angle: _logoRotation.value,
+
+                        child: Transform.scale(
+                          scale: _logoScale.value,
+                          child: child,
+                        ),
+                      );
+                    },
+
+                    child: const SplashLogo(),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // ==================================================
+                  // APP NAME + TAGLINE
+                  // ==================================================
+                  SlideTransition(
+                    position: _contentSlide,
+
+                    child: FadeTransition(
+                      opacity: _contentFade,
+
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Quiz App',
+
+                            style: TextStyle(
+                              color: Colors.white,
+
+                              // Reduced from 38
+                              fontSize: 28,
+
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+
+                          const SizedBox(height: 7),
+
+                          Text(
+                            'Learn • Practice • Grow',
+
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.88),
+
+                              // Reduced from 17
+                              fontSize: 14,
+
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+
+                          const SizedBox(height: 42),
+
+                          // ==========================================
+                          // LOADING
+                          // ==========================================
+                          SizedBox(
+                            width: 30,
+                            height: 30,
+
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white.withOpacity(0.95),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 13),
+
+                          Text(
+                            'Preparing your learning experience...',
+
+                            textAlign: TextAlign.center,
+
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.72),
+
+                              // Reduced from 13.5
+                              fontSize: 11.5,
+
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ==========================================================
+          // VERSION
+          // ==========================================================
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 28,
+
+            child: Text(
+              'Version 1.0.0',
+
+              textAlign: TextAlign.center,
+
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.55),
+
+                // Reduced from 12
+                fontSize: 10,
+
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ===================================================================
+// SPLASH LOGO
+// ===================================================================
+
+class SplashLogo extends StatelessWidget {
+  const SplashLogo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 125,
+      height: 125,
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(38),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.18),
+            blurRadius: 35,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+
+      child: Stack(
+        alignment: Alignment.center,
+
+        children: [
+          // =========================================================
+          // GRADIENT CIRCLE
+          // =========================================================
+          Container(
+            width: 94,
+            height: 94,
+
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+
+                colors: [Color(0xFF2869FF), Color(0xFF6634E8)],
+              ),
+            ),
+          ),
+
+          // =========================================================
+          // BOOK
+          // =========================================================
+          Positioned(
+            bottom: 31,
+
+            child: CustomPaint(
+              size: const Size(70, 42),
+              painter: _MiniBookPainter(),
+            ),
+          ),
+
+          // =========================================================
+          // GRADUATION CAP
+          // =========================================================
+          Positioned(
+            top: 28,
+
+            child: CustomPaint(
+              size: const Size(70, 42),
+              painter: _MiniCapPainter(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ===================================================================
+// MINI BOOK PAINTER
+// ===================================================================
+
+class _MiniBookPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint bluePaint = Paint()..color = const Color(0xFF1554C8);
+
+    final Paint pagePaint = Paint()..color = Colors.white;
+
+    final Path left = Path();
+
+    left.moveTo(size.width * 0.05, size.height * 0.15);
+
+    left.quadraticBezierTo(
+      size.width * 0.27,
+      size.height * 0.02,
+      size.width * 0.50,
+      size.height * 0.23,
+    );
+
+    left.lineTo(size.width * 0.50, size.height * 0.95);
+
+    left.quadraticBezierTo(
+      size.width * 0.25,
+      size.height * 0.70,
+      size.width * 0.05,
+      size.height * 0.78,
+    );
+
+    left.close();
+
+    canvas.drawPath(left, pagePaint);
+
+    final Path right = Path();
+
+    right.moveTo(size.width * 0.95, size.height * 0.15);
+
+    right.quadraticBezierTo(
+      size.width * 0.73,
+      size.height * 0.02,
+      size.width * 0.50,
+      size.height * 0.23,
+    );
+
+    right.lineTo(size.width * 0.50, size.height * 0.95);
+
+    right.quadraticBezierTo(
+      size.width * 0.75,
+      size.height * 0.70,
+      size.width * 0.95,
+      size.height * 0.78,
+    );
+
+    right.close();
+
+    canvas.drawPath(right, pagePaint);
+
+    final Paint linePaint = Paint()
+      ..color = const Color(0xFF8FB4F1)
+      ..strokeWidth = 2;
+
+    for (int i = 0; i < 3; i++) {
+      final double y = size.height * (0.37 + i * 0.15);
+
+      canvas.drawLine(
+        Offset(size.width * 0.15, y),
+        Offset(size.width * 0.40, y + 2),
+        linePaint,
+      );
+
+      canvas.drawLine(
+        Offset(size.width * 0.60, y + 2),
+        Offset(size.width * 0.85, y),
+        linePaint,
+      );
+    }
+
+    canvas.drawLine(
+      Offset(size.width * 0.50, size.height * 0.22),
+      Offset(size.width * 0.50, size.height * 0.95),
+      Paint()
+        ..color = bluePaint.color
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return false;
+  }
+}
+
+// ===================================================================
+// MINI GRADUATION CAP
+// ===================================================================
+
+class _MiniCapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint capPaint = Paint()..color = const Color(0xFF163B7A);
+
+    final Path cap = Path();
+
+    cap.moveTo(size.width * 0.02, size.height * 0.40);
+
+    cap.lineTo(size.width * 0.50, size.height * 0.02);
+
+    cap.lineTo(size.width * 0.98, size.height * 0.40);
+
+    cap.lineTo(size.width * 0.50, size.height * 0.76);
+
+    cap.close();
+
+    canvas.drawPath(cap, capPaint);
+
+    final Path base = Path();
+
+    base.moveTo(size.width * 0.25, size.height * 0.50);
+
+    base.lineTo(size.width * 0.75, size.height * 0.50);
+
+    base.lineTo(size.width * 0.70, size.height * 0.87);
+
+    base.quadraticBezierTo(
+      size.width * 0.50,
+      size.height,
+      size.width * 0.30,
+      size.height * 0.87,
+    );
+
+    base.close();
+
+    canvas.drawPath(base, Paint()..color = const Color(0xFF0E2D68));
+
+    // Tassel
+
+    final Paint tasselPaint = Paint()
+      ..color = const Color(0xFFFFB51B)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawLine(
+      Offset(size.width * 0.76, size.height * 0.42),
+      Offset(size.width * 0.82, size.height * 0.92),
+      tasselPaint,
+    );
+
+    canvas.drawCircle(
+      Offset(size.width * 0.82, size.height * 0.92),
+      4,
+      Paint()..color = const Color(0xFFFFB51B),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return false;
+  }
+}
+
+// ===================================================================
+// GLOW CIRCLE
+// ===================================================================
+
+class _GlowCircle extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _GlowCircle({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+    );
+  }
+}
+
+// ===================================================================
+// DECORATIVE DOT
+// ===================================================================
+
+class _DecorativeDot extends StatelessWidget {
+  final double size;
+
+  const _DecorativeDot({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.45),
+      ),
+    );
+  }
+}

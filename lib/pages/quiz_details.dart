@@ -1,4 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../utils/api_constants.dart';
 import 'started_quiz.dart';
 
 class QuizDetailsPage extends StatefulWidget {
@@ -40,6 +46,7 @@ class QuizDetailsPage extends StatefulWidget {
 
 class _QuizDetailsPageState extends State<QuizDetailsPage> {
   bool _instructionsRead = false;
+  bool _isStartingQuiz = false;
 
   Color _getDifficultyColor() {
     switch (widget.difficulty) {
@@ -54,6 +61,150 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
 
       default:
         return const Color(0xFF4B3DB8);
+    }
+  }
+
+  Future<void> _startQuiz() async {
+    // Make sure the user is logged in
+    final prefs = await SharedPreferences.getInstance();
+
+    final userId = prefs.getString('user_code');
+
+    if (userId == null || userId.isEmpty) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please login before starting the quiz.')),
+      );
+
+      return;
+    }
+
+    setState(() {
+      _isStartingQuiz = true;
+    });
+
+    try {
+      final url = '${ApiConstants.baseUrl}/start-quiz.php';
+
+      final requestBody = {'user_id': userId, 'quiz_id': widget.quizId};
+
+      debugPrint('----------------------------------------');
+      debugPrint('START QUIZ API');
+      debugPrint('URL: $url');
+      debugPrint('Request Body: ${jsonEncode(requestBody)}');
+      debugPrint('----------------------------------------');
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(requestBody),
+      );
+
+      debugPrint('START QUIZ RESPONSE');
+      debugPrint('Status Code: ${response.statusCode}');
+      debugPrint('Response Body: ${response.body}');
+      debugPrint('----------------------------------------');
+
+      Map<String, dynamic> data;
+
+      try {
+        data = jsonDecode(response.body) as Map<String, dynamic>;
+      } catch (e) {
+        debugPrint('JSON Decode Error: $e');
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Invalid response from server.\n'
+              'HTTP ${response.statusCode}',
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      if (response.statusCode == 201 && data['success'] == true) {
+        final attempt = data['attempt'];
+
+        if (attempt == null || attempt['attempt_id'] == null) {
+          debugPrint('ERROR: attempt_id missing from API response.');
+
+          if (!mounted) return;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Quiz started, but attempt ID was not returned by server.',
+              ),
+            ),
+          );
+
+          return;
+        }
+
+        final String attemptId = attempt['attempt_id'].toString();
+
+        debugPrint('Quiz started successfully.');
+        debugPrint('Attempt ID: $attemptId');
+
+        if (!mounted) return;
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => StartedQuizPage(
+              quizId: widget.quizId,
+              quizTitle: widget.quizTitle,
+              chapterId: widget.chapterId,
+              chapterName: widget.chapterName,
+              subjectName: widget.subjectName,
+              difficulty: widget.difficulty,
+              questions: widget.questions,
+              duration: widget.duration,
+              attemptId: attemptId,
+            ),
+          ),
+        );
+      } else {
+        final String message =
+            data['message']?.toString() ?? 'Unable to start quiz.';
+
+        debugPrint('Start quiz failed: $message');
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$message\nHTTP ${response.statusCode}'),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    } catch (e, stackTrace) {
+      debugPrint('START QUIZ EXCEPTION: $e');
+      debugPrint('STACK TRACE: $stackTrace');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to start quiz.\n$e'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isStartingQuiz = false;
+        });
+      }
     }
   }
 
@@ -114,22 +265,9 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => StartedQuizPage(
-                      quizId: widget.quizId,
-                      quizTitle: widget.quizTitle,
-                      chapterId: widget.chapterId,
-                      chapterName: widget.chapterName,
-                      subjectName: widget.subjectName,
-                      difficulty: widget.difficulty,
-                      questions: widget.questions,
-                      duration: widget.duration,
-                    ),
-                  ),
-                );
+                if (!_isStartingQuiz) {
+                  _startQuiz();
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF5B4BDB),

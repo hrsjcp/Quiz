@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'api_constants.dart';
 
 class AppUtils {
   // ============================================================
@@ -60,6 +63,52 @@ class AppUtils {
       debugPrint('Invalid color value: $colorValue');
 
       return const Color(0xFFE8E5FF);
+    }
+  }
+
+  static Future<bool> updateTestAttemptStatus({
+    required String attemptId,
+    required String status,
+  }) async {
+    // Allowed statuses
+    const allowedStatuses = ['cancelled', 'abandoned', 'completed'];
+
+    // Validate status
+    if (!allowedStatuses.contains(status)) {
+      debugPrint('Invalid test attempt status: $status');
+      return false;
+    }
+
+    try {
+      final url = Uri.parse(
+        '${ApiConstants.baseUrl}/update-test-attempt-status.php',
+      );
+
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'attempt_id': attemptId, 'status': status}),
+      );
+
+      debugPrint(
+        'Update Test Attempt Status Response: '
+        '${response.statusCode} ${response.body}',
+      );
+
+      if (response.statusCode != 200) {
+        return false;
+      }
+
+      final data = jsonDecode(response.body);
+
+      return data['success'] == true;
+    } catch (e) {
+      debugPrint('Error updating test attempt status: $e');
+
+      return false;
     }
   }
 }

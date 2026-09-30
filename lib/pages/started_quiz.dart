@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../utils/api_constants.dart';
 import 'test_result.dart';
+import '../utils/app_utils.dart';
 
 class StartedQuizPage extends StatefulWidget {
   final int quizId;
@@ -15,6 +16,7 @@ class StartedQuizPage extends StatefulWidget {
   final String difficulty;
   final int questions;
   final int duration;
+  final String attemptId;
 
   const StartedQuizPage({
     super.key,
@@ -26,6 +28,7 @@ class StartedQuizPage extends StatefulWidget {
     required this.difficulty,
     required this.questions,
     required this.duration,
+    required this.attemptId,
   });
 
   @override
@@ -232,6 +235,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
       });
     } catch (e) {
       debugPrint('Questions API Error: $e');
+      await AppUtils.updateTestAttemptStatus(attemptId: widget.attemptId, status: 'cancelled');
 
       if (!mounted) return;
 
@@ -720,6 +724,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
     final Map<String, dynamic> requestBody = {
       'quiz_id': widget.quizId,
       'chapter_id': widget.chapterId,
+      'attempt_id': widget.attemptId,
       'difficulty': widget.difficulty.toLowerCase(),
       'answers': answers,
     };
@@ -1506,8 +1511,8 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
             ),
             ElevatedButton(
               onPressed: () {
+                AppUtils.updateTestAttemptStatus(attemptId: widget.attemptId, status: 'abandoned');
                 Navigator.pop(dialogContext);
-
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
