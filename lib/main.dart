@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'pages/home_page.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const QuizApp());
 }
 
@@ -13,18 +14,11 @@ class QuizApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Quiz App',
-
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF5B4BDB),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF7F7FB),
-        fontFamily: 'Roboto',
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2969FF)),
       ),
-
-      home: const HomePage(),
+      home: const SplashScreen(),
     );
   }
 }
