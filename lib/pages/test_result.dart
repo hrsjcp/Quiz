@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'review_quiz.dart';
 
 class TestResultPage extends StatelessWidget {
+  final String attemptId;
   final int quizId;
   final String quizTitle;
 
@@ -23,6 +25,7 @@ class TestResultPage extends StatelessWidget {
 
   const TestResultPage({
     super.key,
+    required this.attemptId,
     required this.quizId,
     required this.quizTitle,
     required this.chapterId,
@@ -811,7 +814,12 @@ class TestResultPage extends StatelessWidget {
             height: 47,
             child: OutlinedButton.icon(
               onPressed: () {
-                _showReviewComingSoon(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ReviewTestPage(attemptId: attemptId),
+                  ),
+                );
               },
               icon: const Icon(Icons.description_outlined, size: 17),
               label: const Text(
@@ -861,22 +869,6 @@ class TestResultPage extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  // ================================================================
-  // REVIEW COMING SOON
-  // ================================================================
-
-  void _showReviewComingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Answer review will be added next.',
-          style: TextStyle(fontSize: 12),
-        ),
-        duration: Duration(seconds: 2),
-      ),
     );
   }
 
