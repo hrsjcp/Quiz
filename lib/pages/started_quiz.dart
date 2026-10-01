@@ -850,6 +850,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
         context,
         MaterialPageRoute(
           builder: (context) => TestResultPage(
+            attemptId: widget.attemptId,
             quizId: widget.quizId,
             quizTitle: widget.quizTitle,
 

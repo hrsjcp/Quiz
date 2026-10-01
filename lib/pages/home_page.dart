@@ -49,7 +49,7 @@ class _HomePageState extends State<HomePage> {
 
   int _currentBanner = 0;
 
-  static const int _bannerCount = 3;
+  static const int _bannerCount = 4;
 
   // ================================================================
   // STANDARD STATE
@@ -340,6 +340,11 @@ class _HomePageState extends State<HomePage> {
                       // DAILY CHALLENGE
                       // ------------------------------------------------
                       buildDailyChallengeBanner(context),
+
+                      // ------------------------------------------------
+                      // MY TESTS
+                      // ------------------------------------------------
+                      buildMyTestsBanner(context),
                     ],
                   ),
                 ),
@@ -546,7 +551,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildBannerIndicators() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [_buildBannerDot(0), _buildBannerDot(1), _buildBannerDot(2)],
+      children: [_buildBannerDot(0), _buildBannerDot(1), _buildBannerDot(2), _buildBannerDot(3)],
     );
   }
 
