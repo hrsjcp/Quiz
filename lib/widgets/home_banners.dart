@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:quiz/pages/premium_subscription.dart';
 import '../pages/my_tests.dart';
 import '../pages/newly_launched.dart';
+import '../pages/daily_challenge.dart';
 
 // ================================================================
 // NEWLY LAUNCHED BANNER
@@ -302,19 +304,10 @@ Widget buildNewlyLaunchedBanner(BuildContext context) {
 
 Widget buildPremiumSubscriptionBanner(BuildContext context) {
   void openPremiumSubscription() {
-    // Replace this with your Premium Subscription page
-    //
-    // Navigator.push(
-    //   context,
-    //   MaterialPageRoute(
-    //     builder: (context) => const PremiumSubscriptionPage(),
-    //   ),
-    // );
-
-    // Temporary action
-    ScaffoldMessenger.of(
+    Navigator.push(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Premium Subscription')));
+      MaterialPageRoute(builder: (context) => const PremiumSubscriptionPage()),
+    );
   }
 
   return Padding(
@@ -617,19 +610,10 @@ Widget buildPremiumSubscriptionBanner(BuildContext context) {
 
 Widget buildDailyChallengeBanner(BuildContext context) {
   void openDailyChallenge() {
-    // Replace this with your Daily Challenge page
-    //
-    // Navigator.push(
-    //   context,
-    //   MaterialPageRoute(
-    //     builder: (context) => const DailyChallengePage(),
-    //   ),
-    // );
-
-    // Temporary action
-    ScaffoldMessenger.of(
+    Navigator.push(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Daily Challenge')));
+      MaterialPageRoute(builder: (context) => const DailyChallengePage()),
+    );
   }
 
   return Padding(

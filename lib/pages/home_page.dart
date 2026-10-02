@@ -307,7 +307,7 @@ class _HomePageState extends State<HomePage> {
                 // ====================================================
                 // SEARCH
                 // ====================================================
-                _buildSearchBar(context),
+                // _buildSearchBar(context),
 
                 const SizedBox(height: 16),
 
