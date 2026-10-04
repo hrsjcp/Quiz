@@ -35,14 +35,10 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
 
   static const Color darkTeal = Color(0xFF00695C);
   static const Color teal = Color(0xFF00897B);
-  static const Color lightTeal = Color(0xFF26A69A);
-  static const Color green = Color(0xFF66BB6A);
 
   static const Color lightMint = Color(0xFFE8F5E9);
   static const Color mint = Color(0xFFB2DFDB);
-  static const Color lightGreen = Color(0xFFB9F6CA);
 
-  static const Color orange = Color(0xFFFF8F00);
   static const Color red = Color(0xFFE53935);
 
   // ===========================================================================
@@ -744,10 +740,11 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
           return;
         }
 
+        final navigator = Navigator.of(context);
         final bool shouldPop = await _handleBackPressed();
 
-        if (shouldPop && mounted) {
-          Navigator.pop(context);
+        if (shouldPop && mounted && navigator.mounted) {
+          navigator.pop();
         }
       },
       child: Scaffold(

@@ -39,7 +39,7 @@ class _ProfilePageState extends State<ProfilePage> {
   int _correctAnswers = 0;
   int _incorrectAnswers = 0;
   double _accuracy = 0.0;
-  int _studyStreak = 0;
+  final int _studyStreak = 0;
 
   @override
   void initState() {
