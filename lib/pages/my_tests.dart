@@ -793,15 +793,15 @@ class _MyTestsPageState extends State<MyTestsPage> {
 
                 Expanded(
                   child: _buildTestStat(
-                    icon: Icons.timer_outlined,
-                    value: _formatTime(timeTakenSeconds),
-                    label: 'Time',
+                    icon: Icons.remove_circle_outline_rounded,
+                    value: '$unanswered',
+                    label: 'Unanswered',
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 15),
 
             // ======================================================
             // SECONDARY STATS
@@ -810,9 +810,9 @@ class _MyTestsPageState extends State<MyTestsPage> {
               children: [
                 Expanded(
                   child: _buildTestStat(
-                    icon: Icons.remove_circle_outline_rounded,
-                    value: '$unanswered',
-                    label: 'Unanswered',
+                    icon: Icons.star_outline_rounded,
+                    value: '$correct / $totalQuestions',
+                    label: 'Result',
                   ),
                 ),
 
@@ -834,9 +834,9 @@ class _MyTestsPageState extends State<MyTestsPage> {
 
                 Expanded(
                   child: _buildTestStat(
-                    icon: Icons.star_outline_rounded,
-                    value: '$correct / $totalQuestions',
-                    label: 'Result',
+                    icon: Icons.timer_outlined,
+                    value: _formatTime(timeTakenSeconds),
+                    label: 'Time Taken',
                   ),
                 ),
               ],
@@ -972,9 +972,8 @@ class _MyTestsPageState extends State<MyTestsPage> {
   }) {
     return Column(
       children: [
-        Icon(icon, size: 17, color: const Color(0xFFE91E63)),
-
-        const SizedBox(height: 4),
+        // Icon(icon, size: 17, color: const Color(0xFFE91E63)),
+        // const SizedBox(height: 4),
 
         Text(
           value,

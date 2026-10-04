@@ -321,7 +321,9 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
   }) async {
     final String userId = await _getLoggedInUserId();
 
-    final DateTime submittedAt = DateTime.now();
+    // Use the phone's local time for both the challenge date and
+    // submitted_at. The API converts this ISO-8601 value to MySQL DATETIME.
+    final DateTime submittedAt = DateTime.now().toLocal();
 
     final Map<String, dynamic> requestBody = {
       'user_id': userId,
@@ -341,16 +343,28 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
     debugPrint('Request: ${jsonEncode(requestBody)}');
     debugPrint('==================================================');
 
-    final http.Response response = await http
-        .post(
-          url,
-          headers: const {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode(requestBody),
-        )
-        .timeout(const Duration(seconds: 15));
+    late final http.Response response;
+
+    try {
+      response = await http
+          .post(
+            url,
+            headers: const {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw Exception(
+        'Submission request timed out. Please check the API server and internet connection.',
+      );
+    } on http.ClientException catch (e) {
+      throw Exception('Unable to connect to submission API: ${e.message}');
+    } catch (e) {
+      throw Exception('Unable to submit challenge: $e');
+    }
 
     debugPrint('Daily Challenge Submission Status: ${response.statusCode}');
     debugPrint('Daily Challenge Submission Response: ${response.body}');
@@ -358,23 +372,31 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
     Map<String, dynamic> responseData;
 
     try {
-      responseData = jsonDecode(response.body) as Map<String, dynamic>;
+      final dynamic decoded = jsonDecode(response.body);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Response is not a JSON object.');
+      }
+
+      responseData = decoded;
     } catch (_) {
-      throw Exception('Invalid response received from submission server.');
+      throw Exception(
+        'Server returned an invalid response (HTTP ${response.statusCode}). '
+        'Response: ${response.body}',
+      );
     }
 
+    final String serverMessage =
+        responseData['message']?.toString().trim().isNotEmpty == true
+        ? responseData['message'].toString().trim()
+        : 'Unable to save challenge result.';
+
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        responseData['message']?.toString() ??
-            'Unable to save challenge result.',
-      );
+      throw Exception('$serverMessage (HTTP ${response.statusCode})');
     }
 
     if (responseData['success'] != true) {
-      throw Exception(
-        responseData['message']?.toString() ??
-            'Unable to save challenge result.',
-      );
+      throw Exception(serverMessage);
     }
   }
 
@@ -460,8 +482,9 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
 
     try {
       await _saveDailyChallengeAttempt(correct: correct, timeTaken: timeTaken);
-    } catch (e) {
+    } catch (e, stackTrace) {
       debugPrint('Daily Challenge Submission Error: $e');
+      debugPrintStack(stackTrace: stackTrace);
 
       if (!mounted) return;
 
@@ -469,7 +492,9 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
         _isSubmitting = false;
       });
 
-      await _showSubmissionError(e.toString().replaceFirst('Exception: ', ''));
+      await _showSubmissionError(
+        e.toString().replaceFirst('Exception: ', '').trim(),
+      );
 
       return;
     }
