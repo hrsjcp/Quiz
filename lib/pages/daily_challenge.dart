@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/api_constants.dart';
 import 'start_daily_challenge.dart';
@@ -48,7 +49,13 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
 
   bool _isAvailable = false;
 
-  final bool _alreadyCompleted = false;
+  bool _alreadyCompleted = false;
+
+  int? _attemptId;
+  int? _attemptCorrectAnswers;
+  int? _attemptTotalQuestions;
+  int? _attemptTimeTaken;
+  DateTime? _attemptSubmittedAt;
 
   String? _errorMessage;
 
@@ -98,10 +105,30 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   }
 
   // ===========================================================================
+  // GET LOGGED-IN USER ID
+  // ===========================================================================
+
+  Future<String> _getLoggedInUserId() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    final String userId =
+        prefs.getString('user_code') ?? prefs.getString('user_id') ?? '';
+
+    if (userId.trim().isEmpty) {
+      throw Exception('User session not found. Please login again.');
+    }
+
+    return userId.trim();
+  }
+
+  // ===========================================================================
   // LOAD DAILY CHALLENGE
   //
   // IMPORTANT:
-  // This API is called only once.
+  // This API is called when the page opens.
+  //
+  // The logged-in user ID is sent so the API can tell us whether the user
+  // has already submitted today's challenge.
   // ===========================================================================
 
   Future<void> _loadDailyChallenge() async {
@@ -118,7 +145,11 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       debugPrint('API: $dailyChallengeApiUrl');
       debugPrint('==================================================');
 
-      final Uri url = Uri.parse(dailyChallengeApiUrl);
+      final String userId = await _getLoggedInUserId();
+
+      final Uri url = Uri.parse(
+        dailyChallengeApiUrl,
+      ).replace(queryParameters: <String, String>{'user_id': userId});
 
       final response = await http
           .get(url, headers: {'Accept': 'application/json'})
@@ -157,6 +188,38 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final DateTime? availableUntil = _parseServerDate(
         data['available_until']?.toString(),
       );
+
+      // =======================================================================
+      // ATTEMPT / SUBMISSION DATA
+      // =======================================================================
+
+      bool alreadyCompleted = false;
+      int? attemptId;
+      int? attemptCorrectAnswers;
+      int? attemptTotalQuestions;
+      int? attemptTimeTaken;
+      DateTime? attemptSubmittedAt;
+
+      final dynamic rawAttempt = data['attempt'];
+
+      if (rawAttempt is Map) {
+        final Map<String, dynamic> attempt = Map<String, dynamic>.from(
+          rawAttempt,
+        );
+
+        alreadyCompleted = attempt['submitted'] == true;
+
+        if (alreadyCompleted) {
+          attemptId = _toNullableInt(attempt['attempt_id']);
+          attemptCorrectAnswers = _toNullableInt(attempt['correct_answers']);
+          attemptTotalQuestions = _toNullableInt(attempt['total_questions']);
+          attemptTimeTaken = _toNullableInt(attempt['time_taken']);
+
+          attemptSubmittedAt = _parseServerDate(
+            attempt['submitted_at']?.toString(),
+          );
+        }
+      }
 
       // =======================================================================
       // VALIDATE DATES
@@ -212,6 +275,13 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
 
       _questions = loadedQuestions;
 
+      _alreadyCompleted = alreadyCompleted;
+      _attemptId = attemptId;
+      _attemptCorrectAnswers = attemptCorrectAnswers;
+      _attemptTotalQuestions = attemptTotalQuestions ?? totalQuestions;
+      _attemptTimeTaken = attemptTimeTaken;
+      _attemptSubmittedAt = attemptSubmittedAt;
+
       // =======================================================================
       // DETERMINE CURRENT STATUS
       // =======================================================================
@@ -231,6 +301,15 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       debugPrint('Daily Challenge - Available Until: $_availableUntil');
 
       debugPrint('Daily Challenge - Questions: ${_questions.length}');
+
+      debugPrint('Daily Challenge - Already Completed: $_alreadyCompleted');
+      debugPrint('Daily Challenge - Attempt ID: $_attemptId');
+      debugPrint(
+        'Daily Challenge - Attempt Score: '
+        '$_attemptCorrectAnswers/$_attemptTotalQuestions',
+      );
+      debugPrint('Daily Challenge - Attempt Time: $_attemptTimeTaken sec');
+      debugPrint('Daily Challenge - Submitted At: $_attemptSubmittedAt');
 
       debugPrint('Daily Challenge - Available: $_isAvailable');
     } catch (e) {
@@ -256,6 +335,13 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   // ===========================================================================
 
   void _updateChallengeStatus() {
+    if (_alreadyCompleted) {
+      _countdownTimer?.cancel();
+      _isAvailable = false;
+      _remainingTime = Duration.zero;
+      return;
+    }
+
     if (_startAt == null || _availableUntil == null) {
       _isAvailable = false;
       return;
@@ -356,6 +442,19 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   void _updateCountdown() {
     if (!mounted) return;
 
+    if (_alreadyCompleted) {
+      _countdownTimer?.cancel();
+
+      if (_isAvailable || _remainingTime != Duration.zero) {
+        setState(() {
+          _isAvailable = false;
+          _remainingTime = Duration.zero;
+        });
+      }
+
+      return;
+    }
+
     if (_startAt == null || _availableUntil == null) {
       _countdownTimer?.cancel();
       return;
@@ -417,7 +516,15 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   // We already received all required data from daily-challenge.php.
   // ===========================================================================
 
-  void _startChallenge() {
+  Future<void> _startChallenge() async {
+    if (_alreadyCompleted) {
+      _showMessage(
+        'You have already submitted today\'s Daily Challenge.',
+        isError: false,
+      );
+      return;
+    }
+
     if (!_isAvailable) {
       _showMessage(
         'Daily Challenge is not currently available.',
@@ -438,7 +545,6 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
 
     if (_challengeId <= 0) {
       _showMessage('Invalid Daily Challenge.', isError: true);
-
       return;
     }
 
@@ -446,7 +552,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     // Navigate to Start Daily Challenge page
     // ========================================================================
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => StartDailyChallengePage(
@@ -458,6 +564,12 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
         ),
       ),
     );
+
+    // If the user returns to this page, refresh the submission state.
+    // This ensures that a successful submission is immediately reflected.
+    if (!mounted) return;
+
+    await _loadDailyChallenge();
   }
 
   // ===========================================================================
@@ -585,7 +697,15 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     }
 
     // ========================================================================
-    // CASE 3: TIME PASSED
+    // CASE 3: ALREADY SUBMITTED
+    // ========================================================================
+
+    if (_alreadyCompleted) {
+      return _buildCompletedCard();
+    }
+
+    // ========================================================================
+    // CASE 4: TIME PASSED
     // ========================================================================
 
     if (_availableUntil != null && !DateTime.now().isBefore(_availableUntil!)) {
@@ -643,6 +763,159 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   }
 
   // ===========================================================================
+  // COMPLETED CARD
+  // ===========================================================================
+
+  Widget _buildCompletedCard() {
+    final int correct = _attemptCorrectAnswers ?? 0;
+    final int total = _attemptTotalQuestions ?? _totalQuestions;
+    final int timeTaken = _attemptTimeTaken ?? 0;
+
+    final double percentage = total > 0 ? (correct / total) * 100 : 0;
+
+    final int minutes = timeTaken ~/ 60;
+    final int seconds = timeTaken % 60;
+
+    final String timeText =
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: lightMint,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: lightGreen),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_circle_rounded,
+              color: green,
+              size: 32,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          const Text(
+            'Challenge Already Submitted',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: darkTeal,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          Text(
+            'You have already completed today\'s challenge.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          Row(
+            children: [
+              Expanded(
+                child: _buildCompletedStat(
+                  icon: Icons.emoji_events_rounded,
+                  label: 'Score',
+                  value: '$correct / $total',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildCompletedStat(
+                  icon: Icons.percent_rounded,
+                  label: 'Percentage',
+                  value: '${percentage.toStringAsFixed(1)}%',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildCompletedStat(
+                  icon: Icons.timer_outlined,
+                  label: 'Time',
+                  value: timeText,
+                ),
+              ),
+            ],
+          ),
+
+          if (_attemptSubmittedAt != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Submitted at ${_formatDateTime(_attemptSubmittedAt!)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedStat({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: teal, size: 20),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: darkTeal,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
   // START BUTTON
   // ===========================================================================
 
@@ -681,7 +954,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: teal,
+          backgroundColor: _alreadyCompleted ? green : teal,
           foregroundColor: Colors.white,
           disabledBackgroundColor: Colors.grey.shade300,
           disabledForegroundColor: Colors.grey.shade600,
@@ -1247,8 +1520,33 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   }
 
   // ===========================================================================
-  // INTEGER HELPER
+  // FORMAT DATE + TIME
   // ===========================================================================
+
+  String _formatDateTime(DateTime dateTime) {
+    final String date =
+        '${dateTime.day.toString().padLeft(2, '0')}/'
+        '${dateTime.month.toString().padLeft(2, '0')}/'
+        '${dateTime.year}';
+
+    return '$date ${_formatTime(dateTime)}';
+  }
+
+  // ===========================================================================
+  // INTEGER HELPERS
+  // ===========================================================================
+
+  int? _toNullableInt(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+
+    if (value is int) {
+      return value;
+    }
+
+    return int.tryParse(value.toString());
+  }
 
   int _toInt(dynamic value) {
     if (value is int) {

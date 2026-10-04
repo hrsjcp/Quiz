@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:quiz/pages/notification.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/api_constants.dart';
@@ -443,7 +444,10 @@ class _HomePageState extends State<HomePage> {
                 child: IconButton(
                   padding: EdgeInsets.zero,
                   onPressed: () {
-                    // Notification functionality later.
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const NotificationsPage()),
+                    );
                   },
                   icon: const Icon(
                     Icons.notifications_none_rounded,

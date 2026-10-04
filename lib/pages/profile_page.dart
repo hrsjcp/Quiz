@@ -2,6 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:quiz/pages/about_app.dart';
+import 'package:quiz/pages/change_password.dart';
+import 'package:quiz/pages/edit_profile.dart';
+import 'package:quiz/pages/help_support.dart';
+import 'package:quiz/pages/notification.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/api_constants.dart';
@@ -971,7 +976,12 @@ class _ProfilePageState extends State<ProfilePage> {
             title: 'Edit Profile',
             subtitle: 'Update your personal information',
             iconColor: const Color(0xFF1769E0),
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const EditProfilePage()),
+              );
+            },
           ),
 
           _ProfileMenuItem(
@@ -979,7 +989,12 @@ class _ProfilePageState extends State<ProfilePage> {
             title: 'Notifications',
             subtitle: 'Manage your notifications',
             iconColor: const Color(0xFF7A4FE8),
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const NotificationsPage()),
+              );
+            },
           ),
 
           _ProfileMenuItem(
@@ -987,7 +1002,12 @@ class _ProfilePageState extends State<ProfilePage> {
             title: 'Change Password',
             subtitle: 'Update your account password',
             iconColor: const Color(0xFFE28A00),
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ChangePasswordPage()),
+              );
+            },
           ),
 
           _ProfileMenuItem(
@@ -995,7 +1015,12 @@ class _ProfilePageState extends State<ProfilePage> {
             title: 'Help & Support',
             subtitle: 'Get help with the application',
             iconColor: const Color(0xFF0DAA70),
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const HelpSupportPage()),
+              );
+            },
           ),
 
           _ProfileMenuItem(
@@ -1003,7 +1028,12 @@ class _ProfilePageState extends State<ProfilePage> {
             title: 'About Quizzy App',
             subtitle: 'Version 1.0.0',
             iconColor: const Color(0xFF65728A),
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AboutQuizzyPage()),
+              );
+            },
           ),
 
           _ProfileMenuItem(
