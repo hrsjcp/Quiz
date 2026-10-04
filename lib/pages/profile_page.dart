@@ -39,7 +39,7 @@ class _ProfilePageState extends State<ProfilePage> {
   int _correctAnswers = 0;
   int _incorrectAnswers = 0;
   double _accuracy = 0.0;
-  int _studyStreak = 0;
+  final int _studyStreak = 0;
 
   @override
   void initState() {
@@ -846,16 +846,80 @@ class _ProfilePageState extends State<ProfilePage> {
                     background: const Color(0xFFFFF4DF),
                   ),
 
-                if (_testsCompleted > 10)
+                if (_testsCompleted >= 1000)
                   _AchievementItem(
                     icon: Icons.quiz_rounded,
-                    title: '10+',
+                    title: '1000',
+                    subtitle: 'Tests',
+                    color: const Color(0xFF1769E0),
+                    background: const Color(0xFFEAF2FF),
+                  )
+                else if (_testsCompleted >= 500)
+                  _AchievementItem(
+                    icon: Icons.quiz_rounded,
+                    title: '500',
+                    subtitle: 'Tests',
+                    color: const Color(0xFF1769E0),
+                    background: const Color(0xFFEAF2FF),
+                  )
+                else if (_testsCompleted >= 100)
+                  _AchievementItem(
+                    icon: Icons.quiz_rounded,
+                    title: '100',
+                    subtitle: 'Tests',
+                    color: const Color(0xFF1769E0),
+                    background: const Color(0xFFEAF2FF),
+                  )
+                else
+                  _AchievementItem(
+                    icon: Icons.quiz_rounded,
+                    title: '10',
                     subtitle: 'Tests',
                     color: const Color(0xFF1769E0),
                     background: const Color(0xFFEAF2FF),
                   ),
 
-                if (_accuracy >= 75)
+                if (_accuracy == 100)
+                  _AchievementItem(
+                    icon: Icons.star_rounded,
+                    title: '100%',
+                    subtitle: 'Accuracy',
+                    color: const Color(0xFF7A4FE8),
+                    background: const Color(0xFFF0EAFE),
+                  )
+                else if (_accuracy >= 95)
+                  _AchievementItem(
+                    icon: Icons.star_rounded,
+                    title: '95%',
+                    subtitle: 'Accuracy',
+                    color: const Color(0xFF7A4FE8),
+                    background: const Color(0xFFF0EAFE),
+                  )
+                else if (_accuracy >= 90)
+                  _AchievementItem(
+                    icon: Icons.star_rounded,
+                    title: '90%',
+                    subtitle: 'Accuracy',
+                    color: const Color(0xFF7A4FE8),
+                    background: const Color(0xFFF0EAFE),
+                  )
+                else if (_accuracy >= 85)
+                  _AchievementItem(
+                    icon: Icons.star_rounded,
+                    title: '85%',
+                    subtitle: 'Accuracy',
+                    color: const Color(0xFF7A4FE8),
+                    background: const Color(0xFFF0EAFE),
+                  )
+                else if (_accuracy >= 80)
+                  _AchievementItem(
+                    icon: Icons.star_rounded,
+                    title: '80%',
+                    subtitle: 'Accuracy',
+                    color: const Color(0xFF7A4FE8),
+                    background: const Color(0xFFF0EAFE),
+                  )
+                else if (_accuracy >= 75)
                   _AchievementItem(
                     icon: Icons.star_rounded,
                     title: '75%',
@@ -936,7 +1000,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
           _ProfileMenuItem(
             icon: Icons.info_outline_rounded,
-            title: 'About Quiz App',
+            title: 'About Quizzy App',
             subtitle: 'Version 1.0.0',
             iconColor: const Color(0xFF65728A),
             onTap: () {},
@@ -1106,6 +1170,7 @@ class _AchievementItem extends StatelessWidget {
     return Container(
       width: 82,
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+      margin: const EdgeInsets.only(right: 7),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(12),

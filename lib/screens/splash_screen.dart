@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'info_screen.dart';
@@ -169,7 +167,7 @@ class _SplashScreenState extends State<SplashScreen>
             right: -80,
             child: _GlowCircle(
               size: 240,
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
             ),
           ),
 
@@ -178,7 +176,7 @@ class _SplashScreenState extends State<SplashScreen>
             left: -80,
             child: _GlowCircle(
               size: 260,
-              color: Colors.white.withOpacity(0.07),
+              color: Colors.white.withValues(alpha: 0.07),
             ),
           ),
 
@@ -187,7 +185,7 @@ class _SplashScreenState extends State<SplashScreen>
             right: -50,
             child: _GlowCircle(
               size: 130,
-              color: Colors.white.withOpacity(0.05),
+              color: Colors.white.withValues(alpha: 0.05),
             ),
           ),
 
@@ -271,7 +269,7 @@ class _SplashScreenState extends State<SplashScreen>
                             'Learn • Practice • Grow',
 
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.88),
+                              color: Colors.white.withValues(alpha: 0.88),
 
                               // Reduced from 17
                               fontSize: 14,
@@ -294,7 +292,7 @@ class _SplashScreenState extends State<SplashScreen>
                               strokeWidth: 2.5,
 
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white.withOpacity(0.95),
+                                Colors.white.withValues(alpha: 0.95),
                               ),
                             ),
                           ),
@@ -307,7 +305,7 @@ class _SplashScreenState extends State<SplashScreen>
                             textAlign: TextAlign.center,
 
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.72),
+                              color: Colors.white.withValues(alpha: 0.72),
 
                               // Reduced from 13.5
                               fontSize: 11.5,
@@ -338,7 +336,7 @@ class _SplashScreenState extends State<SplashScreen>
               textAlign: TextAlign.center,
 
               style: TextStyle(
-                color: Colors.white.withOpacity(0.55),
+                color: Colors.white.withValues(alpha: 0.55),
 
                 // Reduced from 12
                 fontSize: 10,
@@ -373,7 +371,7 @@ class SplashLogo extends StatelessWidget {
 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.18),
+            color: Colors.black.withValues(alpha: 0.18),
             blurRadius: 35,
             offset: const Offset(0, 16),
           ),
@@ -632,7 +630,7 @@ class _DecorativeDot extends StatelessWidget {
 
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withOpacity(0.45),
+        color: Colors.white.withValues(alpha: 0.45),
       ),
     );
   }

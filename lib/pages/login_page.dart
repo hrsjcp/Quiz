@@ -205,13 +205,11 @@ class _LoginPageState extends State<LoginPage> {
 
       _showErrorMessage('Something went wrong. Please try again.');
     } finally {
-      if (!mounted) {
-        return;
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
       }
-
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
 

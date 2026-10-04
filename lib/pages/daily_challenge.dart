@@ -48,7 +48,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
 
   bool _isAvailable = false;
 
-  bool _alreadyCompleted = false;
+  final bool _alreadyCompleted = false;
 
   String? _errorMessage;
 

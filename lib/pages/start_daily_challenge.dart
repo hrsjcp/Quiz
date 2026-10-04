@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../utils/api_constants.dart';
 
 class StartDailyChallengePage extends StatefulWidget {
   final int challengeId;
@@ -30,14 +35,10 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
 
   static const Color darkTeal = Color(0xFF00695C);
   static const Color teal = Color(0xFF00897B);
-  static const Color lightTeal = Color(0xFF26A69A);
-  static const Color green = Color(0xFF66BB6A);
 
   static const Color lightMint = Color(0xFFE8F5E9);
   static const Color mint = Color(0xFFB2DFDB);
-  static const Color lightGreen = Color(0xFFB9F6CA);
 
-  static const Color orange = Color(0xFFFF8F00);
   static const Color red = Color(0xFFE53935);
 
   // ===========================================================================
@@ -75,6 +76,9 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
   // ===========================================================================
   // SUBMISSION
   // ===========================================================================
+
+  static const String submitDailyChallengeApiUrl =
+      '${ApiConstants.baseUrl}/submit-daily-challenge.php';
 
   bool _quizSubmitted = false;
 
@@ -261,13 +265,124 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
   }
 
   // ===========================================================================
+  // GET LOGGED-IN USER ID
+  // ===========================================================================
+
+  Future<String> _getLoggedInUserId() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    final String userId =
+        prefs.getString('user_code') ?? prefs.getString('user_id') ?? '';
+
+    if (userId.trim().isEmpty) {
+      throw Exception('User session not found. Please login again.');
+    }
+
+    return userId.trim();
+  }
+
+  // ===========================================================================
+  // FORMAT CHALLENGE DATE
+  // ===========================================================================
+
+  String _formatChallengeDate(DateTime date) {
+    final String year = date.year.toString().padLeft(4, '0');
+    final String month = date.month.toString().padLeft(2, '0');
+    final String day = date.day.toString().padLeft(2, '0');
+
+    return '$year-$month-$day';
+  }
+
+  // ===========================================================================
+  // SAVE DAILY CHALLENGE ATTEMPT
+  // ===========================================================================
+  //
+  // Sends the completed challenge to:
+  //
+  // submit-daily-challenge.php
+  //
+  // Fields:
+  // user_id
+  // challenge_id
+  // challenge_date
+  // total_questions
+  // correct_answers
+  // time_taken
+  // submitted_at
+  //
+  // submitted_at is sent as ISO-8601 with milliseconds.
+  // Example:
+  // 2026-10-03T12:26:45.123+05:30
+  // ===========================================================================
+
+  Future<void> _saveDailyChallengeAttempt({
+    required int correct,
+    required int timeTaken,
+  }) async {
+    final String userId = await _getLoggedInUserId();
+
+    final DateTime submittedAt = DateTime.now();
+
+    final Map<String, dynamic> requestBody = {
+      'user_id': userId,
+      'challenge_id': widget.challengeId,
+      'challenge_date': _formatChallengeDate(submittedAt),
+      'total_questions': _questions.length,
+      'correct_answers': correct,
+      'time_taken': timeTaken,
+      'submitted_at': submittedAt.toIso8601String(),
+    };
+
+    final Uri url = Uri.parse(submitDailyChallengeApiUrl);
+
+    debugPrint('==================================================');
+    debugPrint('Daily Challenge Submission API');
+    debugPrint('URL: $url');
+    debugPrint('Request: ${jsonEncode(requestBody)}');
+    debugPrint('==================================================');
+
+    final http.Response response = await http
+        .post(
+          url,
+          headers: const {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(requestBody),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    debugPrint('Daily Challenge Submission Status: ${response.statusCode}');
+    debugPrint('Daily Challenge Submission Response: ${response.body}');
+
+    Map<String, dynamic> responseData;
+
+    try {
+      responseData = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw Exception('Invalid response received from submission server.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        responseData['message']?.toString() ??
+            'Unable to save challenge result.',
+      );
+    }
+
+    if (responseData['success'] != true) {
+      throw Exception(
+        responseData['message']?.toString() ??
+            'Unable to save challenge result.',
+      );
+    }
+  }
+
+  // ===========================================================================
   // SUBMIT QUIZ
   //
-  // For now Daily Challenge result is calculated from the question data
-  // already received from daily-challenge.php.
-  //
-  // Later this method can be connected to a dedicated Daily Challenge
-  // submission API without changing the UI flow.
+  // The result is calculated locally from the question data and then saved
+  // to the database through submit-daily-challenge.php.
   // ===========================================================================
 
   Future<void> _submitQuiz({bool autoSubmit = false}) async {
@@ -316,6 +431,49 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
 
     final double percentage = total == 0 ? 0 : (correct / total) * 100;
 
+    // -------------------------------------------------------------------------
+    // Calculate time taken
+    // -------------------------------------------------------------------------
+    //
+    // The challenge starts with the full duration. Whatever time remains
+    // when the user submits is subtracted from that duration.
+    //
+    // Example:
+    // Duration = 10 minutes
+    // Remaining = 06:32
+    // Time taken = 208 seconds
+    // -------------------------------------------------------------------------
+
+    final int totalAllowedSeconds = Duration(
+      minutes: widget.durationMinutes,
+    ).inSeconds;
+
+    final int remainingSeconds = _remainingTime.inSeconds
+        .clamp(0, totalAllowedSeconds)
+        .toInt();
+
+    final int timeTaken = totalAllowedSeconds - remainingSeconds;
+
+    // -------------------------------------------------------------------------
+    // Save result to database BEFORE showing the result page.
+    // -------------------------------------------------------------------------
+
+    try {
+      await _saveDailyChallengeAttempt(correct: correct, timeTaken: timeTaken);
+    } catch (e) {
+      debugPrint('Daily Challenge Submission Error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isSubmitting = false;
+      });
+
+      await _showSubmissionError(e.toString().replaceFirst('Exception: ', ''));
+
+      return;
+    }
+
     if (!mounted) return;
 
     setState(() {
@@ -324,7 +482,7 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
     });
 
     // -------------------------------------------------------------------------
-    // Show result
+    // Show result AFTER successful database submission
     // -------------------------------------------------------------------------
 
     await _showResultPage(
@@ -333,6 +491,7 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
       unanswered: unanswered,
       percentage: percentage,
       autoSubmit: autoSubmit,
+      timeTaken: timeTaken,
     );
   }
 
@@ -410,6 +569,59 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
   }
 
   // ===========================================================================
+  // SUBMISSION ERROR
+  // ===========================================================================
+
+  Future<void> _showSubmissionError(String message) async {
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.error_outline_rounded, color: red),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Submission Failed',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Your result could not be saved to the server. '
+            'Please check your internet connection and try again.\n\n'
+            '$message',
+            style: const TextStyle(fontSize: 13, height: 1.5),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: teal,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text(
+                'Try Again',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ===========================================================================
   // RESULT PAGE
   // ===========================================================================
 
@@ -419,6 +631,7 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
     required int unanswered,
     required double percentage,
     required bool autoSubmit,
+    required int timeTaken,
   }) async {
     if (!mounted) return;
 
@@ -435,6 +648,7 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
             unanswered: unanswered,
             percentage: percentage,
             autoSubmitted: autoSubmit,
+            timeTaken: timeTaken,
           );
         },
       ),
@@ -526,10 +740,11 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
           return;
         }
 
+        final navigator = Navigator.of(context);
         final bool shouldPop = await _handleBackPressed();
 
-        if (shouldPop && mounted) {
-          Navigator.pop(context);
+        if (shouldPop && mounted && navigator.mounted) {
+          navigator.pop();
         }
       },
       child: Scaffold(
@@ -995,6 +1210,8 @@ class DailyChallengeResultPage extends StatelessWidget {
 
   final bool autoSubmitted;
 
+  final int timeTaken;
+
   const DailyChallengeResultPage({
     super.key,
     required this.title,
@@ -1005,6 +1222,7 @@ class DailyChallengeResultPage extends StatelessWidget {
     required this.unanswered,
     required this.percentage,
     required this.autoSubmitted,
+    required this.timeTaken,
   });
 
   // ===========================================================================
@@ -1056,6 +1274,10 @@ class DailyChallengeResultPage extends StatelessWidget {
                 const SizedBox(height: 16),
 
                 _buildStatistics(),
+
+                const SizedBox(height: 16),
+
+                _buildTimeTakenCard(),
 
                 const SizedBox(height: 24),
 
@@ -1216,6 +1438,76 @@ class DailyChallengeResultPage extends StatelessWidget {
             style: TextStyle(
               color: Colors.grey.shade600,
               fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // TIME TAKEN
+  // ===========================================================================
+
+  Widget _buildTimeTakenCard() {
+    final int minutes = timeTaken ~/ 60;
+    final int seconds = timeTaken % 60;
+
+    final String timeText =
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: lightMint,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.timer_outlined, color: darkTeal, size: 23),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Time Taken',
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  timeText,
+                  style: const TextStyle(
+                    color: darkTeal,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '$timeTaken sec',
+            style: TextStyle(
+              color: Colors.grey.shade500,
+              fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
           ),

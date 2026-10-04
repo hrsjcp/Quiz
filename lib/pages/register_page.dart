@@ -151,11 +151,11 @@ class _RegisterPageState extends State<RegisterPage> {
 
       _showErrorMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
