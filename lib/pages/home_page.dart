@@ -116,6 +116,128 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ================================================================
+  // LOGIN REQUIRED
+  // ================================================================
+
+  Future<void> _requireLogin(
+    BuildContext context, {
+    VoidCallback? onLoggedIn,
+  }) async {
+    // --------------------------------------------------------------
+    // Already logged in
+    // --------------------------------------------------------------
+    if (_isLoggedIn) {
+      onLoggedIn?.call();
+      return;
+    }
+
+    // --------------------------------------------------------------
+    // Show login required dialog
+    // --------------------------------------------------------------
+    final bool? shouldLogin = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 4),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+          title: const Row(
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                color: Color(0xFF2775E8),
+                size: 24,
+              ),
+              SizedBox(width: 9),
+              Text(
+                'Login Required',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF101A35),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Please login first to use this functionality.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: Color(0xFF59657D),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF65728C),
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2775E8),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 17,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Login',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    // User selected Cancel
+    if (shouldLogin != true || !mounted) {
+      return;
+    }
+
+    // --------------------------------------------------------------
+    // Open Login Page
+    // --------------------------------------------------------------
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginPage()),
+    );
+
+    // --------------------------------------------------------------
+    // Refresh session after returning
+    // --------------------------------------------------------------
+    await _loadLoginSession();
+
+    // --------------------------------------------------------------
+    // Continue original action if login succeeded
+    // --------------------------------------------------------------
+    if (_isLoggedIn) {
+      onLoggedIn?.call();
+    }
+  }
+
+  // ================================================================
   // START BANNER TIMER
   // ================================================================
 
@@ -301,6 +423,7 @@ class _HomePageState extends State<HomePage> {
                 // ====================================================
                 // HEADER
                 // ====================================================
+
                 _buildHeader(context),
 
                 const SizedBox(height: 12),
@@ -308,8 +431,8 @@ class _HomePageState extends State<HomePage> {
                 // ====================================================
                 // SEARCH
                 // ====================================================
-                // _buildSearchBar(context),
 
+                // _buildSearchBar(context),
                 const SizedBox(height: 16),
 
                 // ====================================================
@@ -330,22 +453,35 @@ class _HomePageState extends State<HomePage> {
                       // ------------------------------------------------
                       // NEWLY LAUNCHED
                       // ------------------------------------------------
-                      buildNewlyLaunchedBanner(context),
+
+                      _buildProtectedBanner(
+                        context,
+                        buildNewlyLaunchedBanner(context),
+                      ),
 
                       // ------------------------------------------------
                       // PREMIUM SUBSCRIPTION
                       // ------------------------------------------------
-                      buildPremiumSubscriptionBanner(context),
+                      _buildProtectedBanner(
+                        context,
+                        buildPremiumSubscriptionBanner(context),
+                      ),
 
                       // ------------------------------------------------
                       // DAILY CHALLENGE
                       // ------------------------------------------------
-                      buildDailyChallengeBanner(context),
+                      _buildProtectedBanner(
+                        context,
+                        buildDailyChallengeBanner(context),
+                      ),
 
                       // ------------------------------------------------
                       // MY TESTS
                       // ------------------------------------------------
-                      buildMyTestsBanner(context),
+                      _buildProtectedBanner(
+                        context,
+                        buildMyTestsBanner(context),
+                      ),
                     ],
                   ),
                 ),
@@ -393,6 +529,7 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           // GREETING
           // ----------------------------------------------------------
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,55 +560,61 @@ class _HomePageState extends State<HomePage> {
 
           // ----------------------------------------------------------
           // NOTIFICATION
+          //
+          // Only visible when user is logged in.
           // ----------------------------------------------------------
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const NotificationsPage()),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.notifications_none_rounded,
-                    size: 25,
-                    color: Color(0xFF17213C),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 5,
-                top: 4,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFF3347),
+          if (_isLoggedIn)
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
                     shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationsPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.notifications_none_rounded,
+                      size: 25,
+                      color: Color(0xFF17213C),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
 
-          const SizedBox(width: 9),
+                Positioned(
+                  right: 5,
+                  top: 4,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFF3347),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+          if (_isLoggedIn) const SizedBox(width: 9),
 
           // ----------------------------------------------------------
           // PROFILE / LOGIN
@@ -549,13 +692,55 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ================================================================
+  // PROTECTED BANNER
+  // ================================================================
+
+  Widget _buildProtectedBanner(BuildContext context, Widget banner) {
+    // --------------------------------------------------------------
+    // Logged in:
+    // Return original banner with all its functionality.
+    // --------------------------------------------------------------
+    if (_isLoggedIn) {
+      return banner;
+    }
+
+    // --------------------------------------------------------------
+    // Logged out:
+    // Transparent overlay catches the tap before the original
+    // banner's tap action can execute.
+    // --------------------------------------------------------------
+    return Stack(
+      children: [
+        banner,
+
+        Positioned.fill(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                _requireLogin(context);
+              },
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ================================================================
   // BANNER INDICATORS
   // ================================================================
 
   Widget _buildBannerIndicators() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [_buildBannerDot(0), _buildBannerDot(1), _buildBannerDot(2), _buildBannerDot(3)],
+      children: [
+        _buildBannerDot(0),
+        _buildBannerDot(1),
+        _buildBannerDot(2),
+        _buildBannerDot(3),
+      ],
     );
   }
 
@@ -603,12 +788,15 @@ class _HomePageState extends State<HomePage> {
         child: Row(
           children: [
             const SizedBox(width: 14),
+
             const Icon(
               Icons.search_rounded,
               size: 25,
               color: Color(0xFF65728C),
             ),
+
             const SizedBox(width: 10),
+
             const Expanded(
               child: TextField(
                 textInputAction: TextInputAction.search,
@@ -625,6 +813,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
+
             Container(
               width: 36,
               height: 36,
@@ -658,6 +847,7 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           // HEADER
           // ----------------------------------------------------------
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -669,13 +859,22 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF101A35),
                 ),
               ),
+
+              // ------------------------------------------------------
+              // VIEW ALL
+              // ------------------------------------------------------
               TextButton(
                 onPressed: () {
-                  Navigator.push(
+                  _requireLogin(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => const StandardsPage(),
-                    ),
+                    onLoggedIn: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const StandardsPage(),
+                        ),
+                      );
+                    },
                   );
                 },
                 style: TextButton.styleFrom(
@@ -777,12 +976,19 @@ class _HomePageState extends State<HomePage> {
 
     final String standardName = standard['name']?.toString() ?? '';
 
-    Navigator.push(
+    _requireLogin(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-            SubjectsPage(standardId: standardId, standardName: standardName),
-      ),
+      onLoggedIn: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => SubjectsPage(
+              standardId: standardId,
+              standardName: standardName,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -842,13 +1048,17 @@ class _HomePageState extends State<HomePage> {
             size: 30,
             color: Color(0xFF7B8498),
           ),
+
           const SizedBox(height: 8),
+
           Text(
             standardsError ?? 'Unable to load standards.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
           ),
+
           const SizedBox(height: 10),
+
           SizedBox(
             height: 34,
             child: ElevatedButton(
@@ -919,13 +1129,22 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF101A35),
                 ),
               ),
+
+              // ------------------------------------------------------
+              // VIEW ALL
+              // ------------------------------------------------------
               TextButton(
                 onPressed: () {
-                  Navigator.push(
+                  _requireLogin(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => const NewlyLaunchedPage(),
-                    ),
+                    onLoggedIn: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NewlyLaunchedPage(),
+                        ),
+                      );
+                    },
                   );
                 },
                 style: TextButton.styleFrom(
@@ -974,7 +1193,14 @@ class _HomePageState extends State<HomePage> {
 
                 return _RecentTestCard(
                   test: test,
-                  onTap: () => _openRecentTest(context, test),
+                  onTap: () {
+                    _requireLogin(
+                      context,
+                      onLoggedIn: () {
+                        _openRecentTest(context, test);
+                      },
+                    );
+                  },
                 );
               },
             ),
@@ -1061,13 +1287,17 @@ class _HomePageState extends State<HomePage> {
             size: 30,
             color: Color(0xFF7B8498),
           ),
+
           const SizedBox(height: 8),
+
           Text(
             recentTestsError ?? 'Unable to load recent tests.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
           ),
+
           const SizedBox(height: 10),
+
           SizedBox(
             height: 34,
             child: ElevatedButton(
@@ -1174,6 +1404,7 @@ class _StandardHomeCard extends StatelessWidget {
               // ------------------------------------------------------
               // STANDARD ICON
               // ------------------------------------------------------
+
               Container(
                 width: 54,
                 height: 54,
@@ -1392,6 +1623,7 @@ class _RecentTestCard extends StatelessWidget {
               // ------------------------------------------------------
               // ICON
               // ------------------------------------------------------
+
               Container(
                 width: 52,
                 height: 52,
@@ -1430,7 +1662,9 @@ class _RecentTestCard extends StatelessWidget {
                             ),
                           ),
                         ),
+
                         const SizedBox(width: 6),
+
                         _buildDifficultyBadge(test['difficulty']),
                       ],
                     ),

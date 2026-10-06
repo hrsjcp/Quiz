@@ -781,7 +781,12 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
 
           _buildBenefit(
             Icons.auto_awesome_rounded,
-            'Premium learning features',
+            'Medium & hard level quizzes',
+          ),
+
+          _buildBenefit(
+            Icons.wysiwyg_outlined,
+            'Unlock daily challenges',
           ),
         ],
       ),

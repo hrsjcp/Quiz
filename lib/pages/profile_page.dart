@@ -875,7 +875,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     color: const Color(0xFF1769E0),
                     background: const Color(0xFFEAF2FF),
                   )
-                else
+                else if (_testsCompleted >= 10)
                   _AchievementItem(
                     icon: Icons.quiz_rounded,
                     title: '10',
