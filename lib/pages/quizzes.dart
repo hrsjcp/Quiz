@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'quiz_details.dart';
+import 'premium_subscription.dart';
 import '../utils/api_constants.dart';
 
 class QuizzesPage extends StatefulWidget {
@@ -46,6 +49,9 @@ class _QuizzesPageState extends State<QuizzesPage> {
   bool isLoading = true;
   String? errorMessage;
 
+  // Premium status
+  bool isPremium = false;
+
   final TextEditingController _searchController = TextEditingController();
 
   String searchText = '';
@@ -70,6 +76,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
       });
     });
 
+    _loadPremiumStatus();
     _fetchQuizzes();
   }
 
@@ -81,6 +88,45 @@ class _QuizzesPageState extends State<QuizzesPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  // ============================================================
+  // LOAD PREMIUM STATUS
+  // ============================================================
+
+  Future<void> _loadPremiumStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    bool premium = false;
+
+    // Handle bool
+    final boolValue = prefs.getBool('is_premium');
+
+    if (boolValue != null) {
+      premium = boolValue;
+    } else {
+      // Handle string values such as "1", "true", "yes"
+      final stringValue = prefs.getString('is_premium');
+
+      if (stringValue != null) {
+        final value = stringValue.toLowerCase().trim();
+
+        premium = value == '1' || value == 'true' || value == 'yes';
+      } else {
+        // Handle integer values if stored as int
+        final intValue = prefs.getInt('is_premium');
+
+        if (intValue != null) {
+          premium = intValue == 1;
+        }
+      }
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      isPremium = premium;
+    });
   }
 
   // ============================================================
@@ -230,6 +276,21 @@ class _QuizzesPageState extends State<QuizzesPage> {
   }
 
   // ============================================================
+  // CHECK QUIZ LOCK STATUS
+  // ============================================================
+
+  bool _isQuizLocked(Map<String, dynamic> quiz) {
+    if (isPremium) {
+      return false;
+    }
+
+    final difficulty =
+        quiz['difficulty']?.toString().toLowerCase().trim() ?? 'easy';
+
+    return difficulty == 'medium' || difficulty == 'hard';
+  }
+
+  // ============================================================
   // BUILD
   // ============================================================
 
@@ -254,6 +315,10 @@ class _QuizzesPageState extends State<QuizzesPage> {
       ),
     );
   }
+
+  // ============================================================
+  // HEADER
+  // ============================================================
 
   Widget _buildHeader() {
     return SizedBox(
@@ -300,6 +365,10 @@ class _QuizzesPageState extends State<QuizzesPage> {
       ),
     );
   }
+
+  // ============================================================
+  // SEARCH FIELD
+  // ============================================================
 
   Widget _buildSearchField() {
     return Padding(
@@ -387,7 +456,9 @@ class _QuizzesPageState extends State<QuizzesPage> {
 
     return RefreshIndicator(
       color: const Color(0xFF1769E0),
-      onRefresh: _fetchQuizzes,
+      onRefresh: () async {
+        await Future.wait([_fetchQuizzes(), _loadPremiumStatus()]);
+      },
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
@@ -400,8 +471,11 @@ class _QuizzesPageState extends State<QuizzesPage> {
         itemBuilder: (context, index) {
           final quiz = result[index];
 
+          final bool isLocked = _isQuizLocked(quiz);
+
           return _QuizCard(
             quiz: quiz,
+            isLocked: isLocked,
             onTap: () {
               _openQuizDetails(quiz);
             },
@@ -542,7 +616,22 @@ class _QuizzesPageState extends State<QuizzesPage> {
   // OPEN QUIZ DETAILS
   // ============================================================
 
-  void _openQuizDetails(Map<String, dynamic> quiz) {
+  Future<void> _openQuizDetails(Map<String, dynamic> quiz) async {
+    final bool isLocked = _isQuizLocked(quiz);
+
+    // ------------------------------------------------------------
+    // LOCKED QUIZ
+    // ------------------------------------------------------------
+
+    if (isLocked) {
+      await _showPremiumDialog();
+      return;
+    }
+
+    // ------------------------------------------------------------
+    // OPEN QUIZ
+    // ------------------------------------------------------------
+
     final int quizId = _toInt(quiz['id']);
 
     final String title = quiz['title']?.toString() ?? 'Quiz';
@@ -555,7 +644,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
 
     final String difficulty = quiz['difficulty']?.toString() ?? 'Easy';
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => QuizDetailsPage(
@@ -573,6 +662,137 @@ class _QuizzesPageState extends State<QuizzesPage> {
           standardName: widget.standardName,
         ),
       ),
+    );
+
+    // Refresh premium state when coming back.
+    await _loadPremiumStatus();
+  }
+
+  // ============================================================
+  // PREMIUM DIALOG
+  // ============================================================
+
+  Future<void> _showPremiumDialog() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+          actionsPadding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+
+          // ------------------------------------------------------
+          // TITLE
+          // ------------------------------------------------------
+          title: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF4D8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.lock_rounded,
+                  color: Color(0xFFE58A00),
+                  size: 22,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              const Expanded(
+                child: Text(
+                  'Premium Quiz',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF101A35),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // ------------------------------------------------------
+          // CONTENT
+          // ------------------------------------------------------
+          content: const Text(
+            'Medium and Hard quizzes are available '
+            'for Premium users. Upgrade to Premium '
+            'to unlock all quizzes.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: Color(0xFF65728A),
+            ),
+          ),
+
+          // ------------------------------------------------------
+          // ACTIONS
+          // ------------------------------------------------------
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Color(0xFF65728A),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const PremiumSubscriptionPage(),
+                  ),
+                );
+
+                // ------------------------------------------------
+                // IMPORTANT:
+                // Check premium status again after returning
+                // from Premium Subscription page.
+                // ------------------------------------------------
+
+                await _loadPremiumStatus();
+
+                if (!mounted) return;
+
+                setState(() {});
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1769E0),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Go Premium',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -600,8 +820,13 @@ class _QuizzesPageState extends State<QuizzesPage> {
 class _QuizCard extends StatelessWidget {
   final Map<String, dynamic> quiz;
   final VoidCallback onTap;
+  final bool isLocked;
 
-  const _QuizCard({required this.quiz, required this.onTap});
+  const _QuizCard({
+    required this.quiz,
+    required this.onTap,
+    required this.isLocked,
+  });
 
   // ================================================================
   // DIFFICULTY COLOR
@@ -668,10 +893,7 @@ class _QuizCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Container(
           width: double.infinity,
-
-          // Compact padding
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -684,101 +906,152 @@ class _QuizCard extends StatelessWidget {
               ),
             ],
           ),
-
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
               // ======================================================
-              // LEFT ICON
+              // ORIGINAL QUIZ CONTENT
               // ======================================================
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF2FF),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.description_outlined,
-                  color: Color(0xFF1769E0),
-                  size: 33,
-                ),
-              ),
 
-              const SizedBox(width: 11),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // --------------------------------------------------
+                  // LEFT ICON
+                  // --------------------------------------------------
 
-              // ======================================================
-              // TITLE + DETAILS
-              // ======================================================
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ------------------------------------------------
-                    // TITLE
-                    // ------------------------------------------------
-                    Text(
-                      title,
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF2FF),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.description_outlined,
+                      color: Color(0xFF1769E0),
+                      size: 33,
+                    ),
+                  ),
+
+                  const SizedBox(width: 11),
+
+                  // --------------------------------------------------
+                  // TITLE + DETAILS
+                  // --------------------------------------------------
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF101A35),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        Text(
+                          '$questions Questions • $duration mins',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF65728A),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  // --------------------------------------------------
+                  // DIFFICULTY BADGE
+                  // --------------------------------------------------
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 52),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: difficultyBackground,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      difficulty,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF101A35),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: difficultyColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-
-                    const SizedBox(height: 6),
-
-                    // ------------------------------------------------
-                    // QUESTIONS + DURATION
-                    // ------------------------------------------------
-                    Text(
-                      '$questions Questions • $duration mins',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF65728A),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        height: 1.1,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
 
-              const SizedBox(width: 6),
+              // ======================================================
+              // LOCK OVERLAY
+              // ======================================================
+              if (isLocked)
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // ------------------------------------------------
+                        // BLUR / DIM BACKGROUND
+                        // ------------------------------------------------
 
-              // ======================================================
-              // DIFFICULTY BADGE
-              // ======================================================
-              //
-              // No icon here.
-              // Only Easy / Medium / Hard.
-              // ======================================================
-              Container(
-                constraints: const BoxConstraints(minWidth: 52),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: difficultyBackground,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  difficulty,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: difficultyColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                        BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 2.0, sigmaY: 2.0),
+                          child: Container(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+
+                        // ------------------------------------------------
+                        // CENTER LOCK
+                        // ------------------------------------------------
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.95),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.lock_rounded,
+                            color: Color(0xFFE58A00),
+                            size: 25,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

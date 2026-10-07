@@ -1,124 +1,95 @@
 import 'dart:async';
 import 'dart:convert';
-
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:quiz/pages/notification.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../utils/api_constants.dart';
 import '../widgets/home_banners.dart';
-
 import 'standards.dart';
 import 'subjects.dart';
 import 'newly_launched.dart';
 import 'quiz_details.dart';
 import 'profile_page.dart';
 import 'login_page.dart';
-
+import 'premium_subscription.dart';
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
-
   @override
   State<HomePage> createState() => _HomePageState();
 }
-
 class _HomePageState extends State<HomePage> {
   static const String baseUrl = ApiConstants.baseUrl;
-
   // ================================================================
   // LOGIN SESSION
   // ================================================================
-
   bool _isLoggedIn = false;
+  bool _isPremium = false;
   String _userName = 'Student';
-
   // ================================================================
   // API
   // ================================================================
-
   static const String standardsApiUrl = '$baseUrl/standards.php';
   static const String recentQuizzesApiUrl = '$baseUrl/recent-quizzes.php';
-
   // ================================================================
   // BANNER CAROUSEL
   // ================================================================
-
   final PageController _bannerController = PageController();
-
   Timer? _bannerTimer;
-
   int _currentBanner = 0;
-
   static const int _bannerCount = 4;
-
   // ================================================================
   // STANDARD STATE
   // ================================================================
-
   List<Map<String, dynamic>> standards = [];
-
   bool isLoadingStandards = true;
   String? standardsError;
-
   // ================================================================
   // RECENT TEST DATA
   // ================================================================
-
   List<Map<String, dynamic>> recentTests = [];
-
   bool isLoadingRecentTests = true;
   String? recentTestsError;
-
   // ================================================================
   // INIT
   // ================================================================
-
   @override
   void initState() {
     super.initState();
-
     _loadLoginSession();
     _loadStandards();
     _loadRecentQuizzes();
-
     _startBannerTimer();
   }
-
   // ================================================================
   // LOAD LOGIN SESSION
   // ================================================================
-
   Future<void> _loadLoginSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-
       final bool loggedIn = prefs.getBool('is_logged_in') ?? false;
-
+      final bool isPremium = prefs.getBool('is_premium') ?? false;
       final String userName = prefs.getString('user_name') ?? 'Student';
-
       if (!mounted) return;
-
       setState(() {
         _isLoggedIn = loggedIn;
+        _isPremium = isPremium;
         _userName = userName.isNotEmpty ? userName : 'Student';
       });
     } catch (e) {
       debugPrint('Error loading login session: $e');
-
       if (!mounted) return;
-
       setState(() {
         _isLoggedIn = false;
+        _isPremium = false;
         _userName = 'Student';
       });
     }
   }
-
   // ================================================================
   // LOGIN REQUIRED
   // ================================================================
-
   Future<void> _requireLogin(
     BuildContext context, {
     VoidCallback? onLoggedIn,
@@ -130,7 +101,6 @@ class _HomePageState extends State<HomePage> {
       onLoggedIn?.call();
       return;
     }
-
     // --------------------------------------------------------------
     // Show login required dialog
     // --------------------------------------------------------------
@@ -210,12 +180,10 @@ class _HomePageState extends State<HomePage> {
         );
       },
     );
-
     // User selected Cancel
     if (shouldLogin != true || !mounted) {
       return;
     }
-
     // --------------------------------------------------------------
     // Open Login Page
     // --------------------------------------------------------------
@@ -223,12 +191,10 @@ class _HomePageState extends State<HomePage> {
       context,
       MaterialPageRoute(builder: (context) => const LoginPage()),
     );
-
     // --------------------------------------------------------------
     // Refresh session after returning
     // --------------------------------------------------------------
     await _loadLoginSession();
-
     // --------------------------------------------------------------
     // Continue original action if login succeeded
     // --------------------------------------------------------------
@@ -236,23 +202,17 @@ class _HomePageState extends State<HomePage> {
       onLoggedIn?.call();
     }
   }
-
   // ================================================================
   // START BANNER TIMER
   // ================================================================
-
   void _startBannerTimer() {
     _bannerTimer?.cancel();
-
     _bannerTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       if (!_bannerController.hasClients) return;
-
       int nextPage = _currentBanner + 1;
-
       if (nextPage >= _bannerCount) {
         nextPage = 0;
       }
-
       _bannerController.animateToPage(
         nextPage,
         duration: const Duration(milliseconds: 1000),
@@ -260,38 +220,29 @@ class _HomePageState extends State<HomePage> {
       );
     });
   }
-
   // ================================================================
   // GET STANDARDS API
   // ================================================================
-
   Future<void> _loadStandards() async {
     if (!mounted) return;
-
     setState(() {
       isLoadingStandards = true;
       standardsError = null;
     });
-
     try {
       final response = await http
           .get(Uri.parse(standardsApiUrl))
           .timeout(const Duration(seconds: 15));
-
       if (response.statusCode != 200) {
         throw Exception('Server returned status code ${response.statusCode}');
       }
-
       final Map<String, dynamic> responseData = jsonDecode(response.body);
-
       if (responseData['success'] != true) {
         throw Exception(
           responseData['message']?.toString() ?? 'Unable to load standards.',
         );
       }
-
       final List<dynamic> data = responseData['data'] ?? [];
-
       final List<Map<String, dynamic>> loadedStandards = data
           .map<Map<String, dynamic>>((item) {
             return {
@@ -304,57 +255,44 @@ class _HomePageState extends State<HomePage> {
             };
           })
           .toList();
-
       if (!mounted) return;
-
       setState(() {
         standards = loadedStandards;
         isLoadingStandards = false;
       });
     } catch (e) {
       debugPrint('Error loading standards: $e');
-
       if (!mounted) return;
-
       setState(() {
         standardsError = 'Unable to load standards. Please try again.';
         isLoadingStandards = false;
       });
     }
   }
-
   // ================================================================
   // GET RECENT QUIZZES API
   // ================================================================
-
   Future<void> _loadRecentQuizzes() async {
     if (!mounted) return;
-
     setState(() {
       isLoadingRecentTests = true;
       recentTestsError = null;
     });
-
     try {
       final response = await http
           .get(Uri.parse(recentQuizzesApiUrl))
           .timeout(const Duration(seconds: 15));
-
       if (response.statusCode != 200) {
         throw Exception('Server returned status code ${response.statusCode}');
       }
-
       final Map<String, dynamic> responseData = jsonDecode(response.body);
-
       if (responseData['success'] != true) {
         throw Exception(
           responseData['message']?.toString() ??
               'Unable to load recent quizzes.',
         );
       }
-
       final List<dynamic> data = responseData['data'] ?? [];
-
       final List<Map<String, dynamic>> loadedQuizzes = data
           .map<Map<String, dynamic>>((item) {
             return {
@@ -377,29 +315,23 @@ class _HomePageState extends State<HomePage> {
           })
           .take(3)
           .toList();
-
       if (!mounted) return;
-
       setState(() {
         recentTests = loadedQuizzes;
         isLoadingRecentTests = false;
       });
     } catch (e) {
       debugPrint('Error loading recent quizzes: $e');
-
       if (!mounted) return;
-
       setState(() {
         recentTestsError = 'Unable to load recent tests. Please try again.';
         isLoadingRecentTests = false;
       });
     }
   }
-
   // ================================================================
   // BUILD
   // ================================================================
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -423,18 +355,13 @@ class _HomePageState extends State<HomePage> {
                 // ====================================================
                 // HEADER
                 // ====================================================
-
                 _buildHeader(context),
-
                 const SizedBox(height: 12),
-
                 // ====================================================
                 // SEARCH
                 // ====================================================
-
                 // _buildSearchBar(context),
                 const SizedBox(height: 16),
-
                 // ====================================================
                 // HOME BANNER CAROUSEL
                 // ====================================================
@@ -444,7 +371,6 @@ class _HomePageState extends State<HomePage> {
                     controller: _bannerController,
                     onPageChanged: (index) {
                       if (!mounted) return;
-
                       setState(() {
                         _currentBanner = index;
                       });
@@ -453,12 +379,10 @@ class _HomePageState extends State<HomePage> {
                       // ------------------------------------------------
                       // NEWLY LAUNCHED
                       // ------------------------------------------------
-
                       _buildProtectedBanner(
                         context,
                         buildNewlyLaunchedBanner(context),
                       ),
-
                       // ------------------------------------------------
                       // PREMIUM SUBSCRIPTION
                       // ------------------------------------------------
@@ -466,47 +390,38 @@ class _HomePageState extends State<HomePage> {
                         context,
                         buildPremiumSubscriptionBanner(context),
                       ),
-
                       // ------------------------------------------------
                       // DAILY CHALLENGE
                       // ------------------------------------------------
-                      _buildProtectedBanner(
+                      _buildPremiumLockedBanner(
                         context,
                         buildDailyChallengeBanner(context),
                       ),
-
                       // ------------------------------------------------
                       // MY TESTS
                       // ------------------------------------------------
-                      _buildProtectedBanner(
+                      _buildPremiumLockedBanner(
                         context,
                         buildMyTestsBanner(context),
                       ),
                     ],
                   ),
                 ),
-
                 // ====================================================
                 // CAROUSEL DOTS
                 // ====================================================
                 const SizedBox(height: 8),
-
                 _buildBannerIndicators(),
-
                 const SizedBox(height: 20),
-
                 // ====================================================
                 // STANDARDS
                 // ====================================================
                 _buildStandardsSection(context),
-
                 const SizedBox(height: 22),
-
                 // ====================================================
                 // RECENT TESTS
                 // ====================================================
                 _buildRecentTestsSection(context),
-
                 const SizedBox(height: 25),
               ],
             ),
@@ -515,11 +430,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // HEADER
   // ================================================================
-
   Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 0),
@@ -529,7 +442,6 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           // GREETING
           // ----------------------------------------------------------
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -557,7 +469,6 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
-
           // ----------------------------------------------------------
           // NOTIFICATION
           //
@@ -598,7 +509,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-
                 Positioned(
                   right: 5,
                   top: 4,
@@ -613,9 +523,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-
           if (_isLoggedIn) const SizedBox(width: 9),
-
           // ----------------------------------------------------------
           // PROFILE / LOGIN
           // ----------------------------------------------------------
@@ -626,7 +534,6 @@ class _HomePageState extends State<HomePage> {
                   context,
                   MaterialPageRoute(builder: (context) => const ProfilePage()),
                 );
-
                 // Refresh login state after returning.
                 await _loadLoginSession();
               },
@@ -651,7 +558,6 @@ class _HomePageState extends State<HomePage> {
                   context,
                   MaterialPageRoute(builder: (context) => const LoginPage()),
                 );
-
                 // Check if login was successful.
                 await _loadLoginSession();
               },
@@ -690,11 +596,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // PROTECTED BANNER
   // ================================================================
-
   Widget _buildProtectedBanner(BuildContext context, Widget banner) {
     // --------------------------------------------------------------
     // Logged in:
@@ -703,7 +607,6 @@ class _HomePageState extends State<HomePage> {
     if (_isLoggedIn) {
       return banner;
     }
-
     // --------------------------------------------------------------
     // Logged out:
     // Transparent overlay catches the tap before the original
@@ -712,7 +615,6 @@ class _HomePageState extends State<HomePage> {
     return Stack(
       children: [
         banner,
-
         Positioned.fill(
           child: Material(
             color: Colors.transparent,
@@ -727,11 +629,86 @@ class _HomePageState extends State<HomePage> {
       ],
     );
   }
-
+  // ================================================================
+  // PREMIUM LOCKED BANNER
+  // ================================================================
+  Widget _buildPremiumLockedBanner(BuildContext context, Widget banner) {
+    // Premium users see the original banner without any lock.
+    if (_isLoggedIn && _isPremium) {
+      return banner;
+    }
+    return Stack(
+      children: [
+        banner,
+        Positioned.fill(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: 2.0,
+                sigmaY: 2.0,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.15),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.lock_rounded,
+                      color: Color(0xFFEF8C00),
+                      size: 31,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () async {
+                // Logged-out users must log in first.
+                if (!_isLoggedIn) {
+                  await _requireLogin(context);
+                  return;
+                }
+                // Logged-in free users are sent to the premium page.
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PremiumSubscriptionPage(),
+                  ),
+                );
+                // Refresh premium status when the user comes back.
+                await _loadLoginSession();
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
   // ================================================================
   // BANNER INDICATORS
   // ================================================================
-
   Widget _buildBannerIndicators() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -743,14 +720,11 @@ class _HomePageState extends State<HomePage> {
       ],
     );
   }
-
   // ================================================================
   // SINGLE BANNER DOT
   // ================================================================
-
   Widget _buildBannerDot(int index) {
     final bool active = _currentBanner == index;
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeInOut,
@@ -763,11 +737,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // SEARCH BAR
   // ================================================================
-
   Widget _buildSearchBar(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -788,15 +760,12 @@ class _HomePageState extends State<HomePage> {
         child: Row(
           children: [
             const SizedBox(width: 14),
-
             const Icon(
               Icons.search_rounded,
               size: 25,
               color: Color(0xFF65728C),
             ),
-
             const SizedBox(width: 10),
-
             const Expanded(
               child: TextField(
                 textInputAction: TextInputAction.search,
@@ -813,7 +782,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
             Container(
               width: 36,
               height: 36,
@@ -833,11 +801,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // STANDARDS SECTION
   // ================================================================
-
   Widget _buildStandardsSection(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -847,7 +813,6 @@ class _HomePageState extends State<HomePage> {
           // ----------------------------------------------------------
           // HEADER
           // ----------------------------------------------------------
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -859,7 +824,6 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF101A35),
                 ),
               ),
-
               // ------------------------------------------------------
               // VIEW ALL
               // ------------------------------------------------------
@@ -903,9 +867,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-
           const SizedBox(height: 9),
-
           // ----------------------------------------------------------
           // LOADING
           // ----------------------------------------------------------
@@ -930,18 +892,14 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // STANDARDS GRID
   // ================================================================
-
   Widget _buildStandardsGrid(BuildContext context) {
     final int displayCount = standards.length > 6 ? 6 : standards.length;
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool wideScreen = constraints.maxWidth >= 650;
-
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -954,7 +912,6 @@ class _HomePageState extends State<HomePage> {
           ),
           itemBuilder: (context, index) {
             final standard = standards[index];
-
             return _StandardHomeCard(
               standard: standard,
               onTap: () {
@@ -966,16 +923,12 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
-
   // ================================================================
   // STANDARD TAP
   // ================================================================
-
   void _onStandardTap(BuildContext context, Map<String, dynamic> standard) {
     final int standardId = int.tryParse(standard['id'].toString()) ?? 0;
-
     final String standardName = standard['name']?.toString() ?? '';
-
     _requireLogin(
       context,
       onLoggedIn: () {
@@ -991,11 +944,9 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
-
   // ================================================================
   // STANDARDS LOADING
   // ================================================================
-
   Widget _buildStandardsLoading() {
     return GridView.builder(
       shrinkWrap: true,
@@ -1027,11 +978,9 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
-
   // ================================================================
   // STANDARDS ERROR
   // ================================================================
-
   Widget _buildStandardsError() {
     return Container(
       width: double.infinity,
@@ -1048,17 +997,13 @@ class _HomePageState extends State<HomePage> {
             size: 30,
             color: Color(0xFF7B8498),
           ),
-
           const SizedBox(height: 8),
-
           Text(
             standardsError ?? 'Unable to load standards.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
           ),
-
           const SizedBox(height: 10),
-
           SizedBox(
             height: 34,
             child: ElevatedButton(
@@ -1082,11 +1027,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // STANDARDS EMPTY
   // ================================================================
-
   Widget _buildStandardsEmpty() {
     return Container(
       width: double.infinity,
@@ -1107,11 +1050,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // RECENT TESTS
   // ================================================================
-
   Widget _buildRecentTestsSection(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1129,7 +1070,6 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF101A35),
                 ),
               ),
-
               // ------------------------------------------------------
               // VIEW ALL
               // ------------------------------------------------------
@@ -1173,9 +1113,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-
           const SizedBox(height: 9),
-
           if (isLoadingRecentTests)
             _buildRecentTestsLoading()
           else if (recentTestsError != null)
@@ -1190,7 +1128,6 @@ class _HomePageState extends State<HomePage> {
               separatorBuilder: (context, index) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final test = recentTests[index];
-
                 return _RecentTestCard(
                   test: test,
                   onTap: () {
@@ -1208,11 +1145,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // OPEN RECENT QUIZ
   // ================================================================
-
   void _openRecentTest(BuildContext context, Map<String, dynamic> test) {
     Navigator.push(
       context,
@@ -1234,11 +1169,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // RECENT TESTS LOADING
   // ================================================================
-
   Widget _buildRecentTestsLoading() {
     return Column(
       children: List.generate(3, (index) {
@@ -1266,11 +1199,9 @@ class _HomePageState extends State<HomePage> {
       }),
     );
   }
-
   // ================================================================
   // RECENT TESTS ERROR
   // ================================================================
-
   Widget _buildRecentTestsError() {
     return Container(
       width: double.infinity,
@@ -1287,17 +1218,13 @@ class _HomePageState extends State<HomePage> {
             size: 30,
             color: Color(0xFF7B8498),
           ),
-
           const SizedBox(height: 8),
-
           Text(
             recentTestsError ?? 'Unable to load recent tests.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFF5F6980)),
           ),
-
           const SizedBox(height: 10),
-
           SizedBox(
             height: 34,
             child: ElevatedButton(
@@ -1321,11 +1248,9 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // RECENT TESTS EMPTY
   // ================================================================
-
   Widget _buildRecentTestsEmpty() {
     return Container(
       width: double.infinity,
@@ -1347,39 +1272,30 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   // ================================================================
   // DISPOSE
   // ================================================================
-
   @override
   void dispose() {
     _bannerTimer?.cancel();
     _bannerController.dispose();
-
     super.dispose();
   }
 }
-
 // ====================================================================
 // STANDARD HOME CARD
 // ====================================================================
-
 class _StandardHomeCard extends StatelessWidget {
   final Map<String, dynamic> standard;
   final VoidCallback onTap;
-
   const _StandardHomeCard({required this.standard, required this.onTap});
-
   @override
   Widget build(BuildContext context) {
     final Color backgroundColor = _parseColor(
       standard['color']?.toString(),
       const Color(0xFFE8E5FF),
     );
-
     final IconData icon = _getStandardIcon(standard['icon']?.toString());
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1404,7 +1320,6 @@ class _StandardHomeCard extends StatelessWidget {
               // ------------------------------------------------------
               // STANDARD ICON
               // ------------------------------------------------------
-
               Container(
                 width: 54,
                 height: 54,
@@ -1414,9 +1329,7 @@ class _StandardHomeCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: const Color(0xFF4B3DB8), size: 29),
               ),
-
               const SizedBox(width: 9),
-
               // ------------------------------------------------------
               // STANDARD NAME
               // ------------------------------------------------------
@@ -1435,9 +1348,7 @@ class _StandardHomeCard extends StatelessWidget {
                         color: Color(0xFF111A32),
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       standard['subtitle']?.toString().isNotEmpty == true
                           ? standard['subtitle'].toString()
@@ -1460,115 +1371,89 @@ class _StandardHomeCard extends StatelessWidget {
     );
   }
 }
-
 // ====================================================================
 // STANDARD ICON PARSER
 // ====================================================================
-
 IconData _getStandardIcon(String? iconName) {
   switch (iconName?.toLowerCase()) {
     case 'looks_one':
     case 'looks_one_outlined':
       return Icons.looks_one_outlined;
-
     case 'looks_two':
     case 'looks_two_outlined':
       return Icons.looks_two_outlined;
-
     case 'looks_3':
     case 'looks_3_outlined':
       return Icons.looks_3_outlined;
-
     case 'looks_4':
     case 'looks_4_outlined':
       return Icons.looks_4_outlined;
-
     case 'looks_5':
     case 'looks_5_outlined':
       return Icons.looks_5_outlined;
-
     case 'looks_6':
     case 'looks_6_outlined':
       return Icons.looks_6_outlined;
-
     case 'school':
     case 'school_outlined':
       return Icons.school_outlined;
-
     case 'book':
     case 'book_outlined':
       return Icons.book_outlined;
-
     case 'menu_book':
     case 'menu_book_outlined':
       return Icons.menu_book_outlined;
-
     case 'auto_stories':
     case 'auto_stories_outlined':
       return Icons.auto_stories_outlined;
-
     default:
       return Icons.school_outlined;
   }
 }
-
 // ====================================================================
 // COLOR PARSER
 // ====================================================================
-
 Color _parseColor(String? color, Color fallback) {
   if (color == null || color.trim().isEmpty) {
     return fallback;
   }
-
   try {
     String hexColor = color.trim().replaceAll('#', '');
-
     if (hexColor.length == 6) {
       hexColor = 'FF$hexColor';
     }
-
     if (hexColor.length != 8) {
       return fallback;
     }
-
     return Color(int.parse(hexColor, radix: 16));
   } catch (e) {
     return fallback;
   }
 }
-
 // ====================================================================
 // RECENT TEST DIFFICULTY BADGE
 // ====================================================================
-
 Widget _buildDifficultyBadge(dynamic difficultyValue) {
   final String difficulty = difficultyValue?.toString().trim() ?? '';
-
   Color backgroundColor;
   Color textColor;
-
   switch (difficulty.toLowerCase()) {
     case 'easy':
       backgroundColor = const Color(0xFFE8F7EE);
       textColor = const Color(0xFF159447);
       break;
-
     case 'medium':
       backgroundColor = const Color(0xFFFFF3D9);
       textColor = const Color(0xFFC47A00);
       break;
-
     case 'hard':
       backgroundColor = const Color(0xFFFFE7E9);
       textColor = const Color(0xFFD9363E);
       break;
-
     default:
       backgroundColor = const Color(0xFFEAF2FF);
       textColor = const Color(0xFF1767E8);
   }
-
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(
@@ -1585,17 +1470,13 @@ Widget _buildDifficultyBadge(dynamic difficultyValue) {
     ),
   );
 }
-
 // ====================================================================
 // RECENT TEST CARD
 // ====================================================================
-
 class _RecentTestCard extends StatelessWidget {
   final Map<String, dynamic> test;
   final VoidCallback onTap;
-
   const _RecentTestCard({required this.test, required this.onTap});
-
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -1623,7 +1504,6 @@ class _RecentTestCard extends StatelessWidget {
               // ------------------------------------------------------
               // ICON
               // ------------------------------------------------------
-
               Container(
                 width: 52,
                 height: 52,
@@ -1637,9 +1517,7 @@ class _RecentTestCard extends StatelessWidget {
                   size: 28,
                 ),
               ),
-
               const SizedBox(width: 11),
-
               // ------------------------------------------------------
               // DETAILS
               // ------------------------------------------------------
@@ -1662,15 +1540,11 @@ class _RecentTestCard extends StatelessWidget {
                             ),
                           ),
                         ),
-
                         const SizedBox(width: 6),
-
                         _buildDifficultyBadge(test['difficulty']),
                       ],
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       '${test['questions']} Questions • '
                       '${test['duration']} mins',
@@ -1685,9 +1559,7 @@ class _RecentTestCard extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(width: 5),
-
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 24,
