@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/api_constants.dart';
 import 'quiz_details.dart';
+import 'premium_subscription.dart';
 
 class NewlyLaunchedPage extends StatefulWidget {
   const NewlyLaunchedPage({super.key});
@@ -31,6 +34,9 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   bool isLoading = true;
   String? errorMessage;
 
+  // Premium status
+  bool isPremium = false;
+
   // ================================================================
   // INIT
   // ================================================================
@@ -39,7 +45,188 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   void initState() {
     super.initState();
 
+    _loadPremiumStatus();
     _fetchNewlyLaunchedQuizzes();
+  }
+
+  // ================================================================
+  // LOAD PREMIUM STATUS
+  // ================================================================
+
+  Future<void> _loadPremiumStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final dynamic value = prefs.get('is_premium');
+
+    final bool premium =
+        value == true ||
+        value == 1 ||
+        value?.toString() == '1' ||
+        value?.toString().toLowerCase() == 'true';
+
+    if (!mounted) return;
+
+    setState(() {
+      isPremium = premium;
+    });
+  }
+
+  // ================================================================
+  // CHECK QUIZ LOCK
+  // ================================================================
+
+  bool _isQuizLocked(Map<String, dynamic> content) {
+    // Premium users can access all quizzes.
+    if (isPremium) {
+      return false;
+    }
+
+    final String difficulty =
+        content['difficulty']?.toString().trim().toLowerCase() ?? 'easy';
+
+    // Easy is free.
+    // Medium and Hard require Premium.
+    return difficulty == 'medium' || difficulty == 'hard';
+  }
+
+  // ================================================================
+  // HANDLE QUIZ TAP
+  // ================================================================
+
+  void _handleQuizTap(BuildContext context, Map<String, dynamic> content) {
+    if (_isQuizLocked(content)) {
+      _showPremiumDialog(context);
+      return;
+    }
+
+    _openQuizDetails(context, content);
+  }
+
+  // ================================================================
+  // PREMIUM DIALOG
+  // ================================================================
+
+  void _showPremiumDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ------------------------------------------------------
+              // LOCK ICON
+              // ------------------------------------------------------
+
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFF4E5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.lock_rounded,
+                  color: Color(0xFFEF8C00),
+                  size: 31,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // ------------------------------------------------------
+              // TITLE
+              // ------------------------------------------------------
+              const Text(
+                'Premium Quiz',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF10182E),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              // ------------------------------------------------------
+              // DESCRIPTION
+              // ------------------------------------------------------
+              const Text(
+                'Medium and Hard quizzes are available only for Premium users.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF69758C),
+                  height: 1.45,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // ------------------------------------------------------
+              // GO PREMIUM BUTTON
+              // ------------------------------------------------------
+              SizedBox(
+                width: double.infinity,
+                height: 45,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(dialogContext);
+
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PremiumSubscriptionPage(),
+                      ),
+                    );
+
+                    // Refresh premium status after returning.
+                    await _loadPremiumStatus();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF5B4BDB),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  child: const Text(
+                    'Go Premium',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              // ------------------------------------------------------
+              // MAYBE LATER
+              // ------------------------------------------------------
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text(
+                  'Maybe Later',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF69758C),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   // ================================================================
@@ -92,6 +279,10 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
       final List<Map<String, dynamic>> fetchedQuizzes = [];
 
+      // ============================================================
+      // CONVERT API DATA
+      // ============================================================
+
       for (final item in data) {
         if (item is Map) {
           final quiz = Map<String, dynamic>.from(item);
@@ -105,6 +296,45 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
           fetchedQuizzes.add(quiz);
         }
       }
+
+      // ============================================================
+      // SORT BY DIFFICULTY
+      //
+      // Easy → Medium → Hard
+      //
+      // API may return quizzes in any order.
+      // We arrange them here after fetching.
+      // ============================================================
+
+      int difficultyOrder(String difficulty) {
+        switch (difficulty.trim().toLowerCase()) {
+          case 'easy':
+            return 1;
+
+          case 'medium':
+            return 2;
+
+          case 'hard':
+            return 3;
+
+          default:
+            return 4;
+        }
+      }
+
+      fetchedQuizzes.sort((a, b) {
+        final String difficultyA = a['difficulty']?.toString() ?? 'Easy';
+
+        final String difficultyB = b['difficulty']?.toString() ?? 'Easy';
+
+        return difficultyOrder(
+          difficultyA,
+        ).compareTo(difficultyOrder(difficultyB));
+      });
+
+      // ============================================================
+      // UPDATE UI
+      // ============================================================
 
       if (!mounted) return;
 
@@ -135,6 +365,7 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
       // ------------------------------------------------------------
       // General
       // ------------------------------------------------------------
+
       'quiz_outlined': Icons.quiz_outlined,
       'school_outlined': Icons.school_outlined,
       'menu_book_outlined': Icons.menu_book_outlined,
@@ -185,27 +416,16 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
       MaterialPageRoute(
         builder: (context) => QuizDetailsPage(
           quizId: quizId,
-
           quizTitle: content['title']?.toString() ?? 'Quiz',
-
           description: content['description']?.toString() ?? '',
-
           questions: _toInt(content['questions']),
-
           duration: _toInt(content['duration']),
-
           difficulty: content['difficulty']?.toString() ?? 'Easy',
-
           chapterId: _toInt(content['chapterId']),
-
           chapterName: content['chapterName']?.toString() ?? '',
-
           subjectId: _toInt(content['subjectId']),
-
           subjectName: content['subjectName']?.toString() ?? '',
-
           standardId: _toInt(content['standardId']),
-
           standardName: content['standardName']?.toString() ?? '',
         ),
       ),
@@ -242,12 +462,9 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
       // ============================================================
       appBar: AppBar(
         backgroundColor: const Color(0xFFF7F9FC),
-
         elevation: 0,
         scrolledUnderElevation: 0,
-
         centerTitle: false,
-
         titleSpacing: 16,
 
         title: const Column(
@@ -262,7 +479,9 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
                 height: 1.0,
               ),
             ),
+
             SizedBox(height: 4),
+
             Text(
               'Explore our latest quizzes',
               style: TextStyle(
@@ -318,7 +537,6 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
     return RefreshIndicator(
       color: const Color(0xFF5B4BDB),
-
       onRefresh: _fetchNewlyLaunchedQuizzes,
 
       child: ListView(
@@ -326,10 +544,12 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
           parent: BouncingScrollPhysics(),
         ),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+
         children: [
           // ==========================================================
           // INTRO CARD
           // ==========================================================
+
           _buildIntroCard(),
 
           const SizedBox(height: 16),
@@ -411,11 +631,13 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
           ),
         ],
       ),
+
       child: Stack(
         children: [
           // ----------------------------------------------------------
           // DECORATIVE CIRCLE
           // ----------------------------------------------------------
+
           Positioned(
             right: -35,
             top: -45,
@@ -466,7 +688,9 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
                         size: 14,
                       ),
                     ),
+
                     const SizedBox(width: 7),
+
                     const Text(
                       'NEW ARRIVALS',
                       style: TextStyle(
@@ -556,16 +780,27 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
     final String chapterName = content['chapterName']?.toString() ?? '';
 
+    // --------------------------------------------------------------
+    // CHECK LOCK
+    // --------------------------------------------------------------
+
+    final bool isLocked = _isQuizLocked(content);
+
     return Material(
       color: Colors.transparent,
+
       child: InkWell(
         onTap: () {
-          _openQuizDetails(context, content);
+          _handleQuizTap(context, content);
         },
+
         borderRadius: BorderRadius.circular(17),
+
         child: Container(
           width: double.infinity,
+
           padding: const EdgeInsets.all(11),
+
           decoration: BoxDecoration(
             color: Colors.white,
 
@@ -581,164 +816,212 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
               ),
             ],
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+
+          child: Stack(
             children: [
-              // ------------------------------------------------------
-              // ICON
-              // ------------------------------------------------------
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFEAE7FF), Color(0xFFF3E9FF)],
+              // ======================================================
+              // ORIGINAL CARD CONTENT
+              // ======================================================
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+
+                children: [
+                  // --------------------------------------------------
+                  // ICON
+                  // --------------------------------------------------
+
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFEAE7FF), Color(0xFFF3E9FF)],
+                      ),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+
+                    child: Icon(icon, color: const Color(0xFF5B4BDB), size: 31),
                   ),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(icon, color: const Color(0xFF5B4BDB), size: 31),
-              ),
 
-              const SizedBox(width: 11),
+                  const SizedBox(width: 11),
 
-              // ------------------------------------------------------
-              // DETAILS
-              // ------------------------------------------------------
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ------------------------------------------------
-                    // TITLE + NEW BADGE
-                    // ------------------------------------------------
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                  // --------------------------------------------------
+                  // DETAILS
+                  // --------------------------------------------------
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+
                       children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF10182E),
+                        // --------------------------------------------
+                        // TITLE
+                        // --------------------------------------------
+
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF10182E),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
 
-                        // const SizedBox(width: 6),
+                        const SizedBox(height: 5),
 
-                        // Container(
-                        //   padding: const EdgeInsets.symmetric(
-                        //     horizontal: 6,
-                        //     vertical: 3,
-                        //   ),
-                        //   decoration: BoxDecoration(
-                        //     color: const Color(0xFFFFEEF0),
-                        //     borderRadius: BorderRadius.circular(10),
-                        //   ),
-                        //   child: const Text(
-                        //     'NEW',
-                        //     style: TextStyle(
-                        //       color: Color(0xFFE5394F),
-                        //       fontSize: 8,
-                        //       fontWeight: FontWeight.w900,
-                        //       letterSpacing: 0.4,
-                        //     ),
-                        //   ),
-                        // ),
-                      ],
-                    ),
+                        // --------------------------------------------
+                        // META
+                        // --------------------------------------------
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.help_outline_rounded,
+                              size: 14,
+                              color: Color(0xFF758198),
+                            ),
 
-                    const SizedBox(height: 5),
+                            const SizedBox(width: 3),
 
-                    // ------------------------------------------------
-                    // META
-                    // ------------------------------------------------
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.help_outline_rounded,
-                          size: 14,
-                          color: Color(0xFF758198),
-                        ),
-
-                        const SizedBox(width: 3),
-
-                        Text(
-                          '$questions Questions',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: Color(0xFF5D6980),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        const Icon(
-                          Icons.schedule_outlined,
-                          size: 14,
-                          color: Color(0xFF758198),
-                        ),
-
-                        const SizedBox(width: 3),
-
-                        Text(
-                          '$duration mins',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: Color(0xFF5D6980),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // ------------------------------------------------
-                    // SUBJECT / CHAPTER
-                    // ------------------------------------------------
-                    if (subjectName.isNotEmpty || chapterName.isNotEmpty) ...[
-                      const SizedBox(height: 5),
-
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.menu_book_outlined,
-                            size: 13,
-                            color: Color(0xFF8A94A7),
-                          ),
-
-                          const SizedBox(width: 3),
-
-                          Expanded(
-                            child: Text(
-                              _buildPathText(subjectName, chapterName),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            Text(
+                              '$questions Questions',
                               style: const TextStyle(
-                                fontSize: 9.5,
-                                color: Color(0xFF8993A5),
+                                fontSize: 10.5,
+                                color: Color(0xFF5D6980),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
+
+                            const SizedBox(width: 8),
+
+                            const Icon(
+                              Icons.schedule_outlined,
+                              size: 14,
+                              color: Color(0xFF758198),
+                            ),
+
+                            const SizedBox(width: 3),
+
+                            Text(
+                              '$duration mins',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                color: Color(0xFF5D6980),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        // --------------------------------------------
+                        // SUBJECT / CHAPTER
+                        // --------------------------------------------
+                        if (subjectName.isNotEmpty ||
+                            chapterName.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.menu_book_outlined,
+                                size: 13,
+                                color: Color(0xFF8A94A7),
+                              ),
+
+                              const SizedBox(width: 3),
+
+                              Expanded(
+                                child: Text(
+                                  _buildPathText(subjectName, chapterName),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    color: Color(0xFF8993A5),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  ],
-                ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  // --------------------------------------------------
+                  // DIFFICULTY
+                  // --------------------------------------------------
+                  _buildDifficultyBadge(difficulty),
+                ],
               ),
 
-              const SizedBox(width: 8),
+              // ======================================================
+              // LOCK OVERLAY
+              // ======================================================
+              if (isLocked)
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(17),
 
-              // ------------------------------------------------------
-              // DIFFICULTY
-              // ------------------------------------------------------
-              _buildDifficultyBadge(difficulty),
+                    child: Stack(
+                      children: [
+                        // --------------------------------------------
+                        // LIGHT BLUR
+                        // --------------------------------------------
+
+                        BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 2.0, sigmaY: 2.0),
+
+                          child: Container(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+
+                        // --------------------------------------------
+                        // CENTER LOCK
+                        // --------------------------------------------
+                        Center(
+                          child: Container(
+                            width: 52,
+                            height: 52,
+
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+
+                            child: const Icon(
+                              Icons.lock_rounded,
+                              color: Color(0xFFEF8C00),
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -792,11 +1075,14 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
     return Container(
       constraints: const BoxConstraints(minWidth: 50),
+
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(8),
       ),
+
       child: Text(
         value,
         textAlign: TextAlign.center,
@@ -816,9 +1102,12 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   Widget _buildLoading() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
+
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+
       children: [
         // Intro skeleton
+
         Container(
           height: 108,
           decoration: BoxDecoration(
@@ -857,12 +1146,15 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   Widget _buildLoadingCard() {
     return Container(
       height: 91,
+
       padding: const EdgeInsets.all(11),
+
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: const Color(0xFFE8EAF0)),
       ),
+
       child: Row(
         children: [
           Container(
@@ -879,7 +1171,9 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+
               crossAxisAlignment: CrossAxisAlignment.start,
+
               children: [
                 Container(
                   width: 145,
@@ -936,8 +1230,10 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(30),
+
         child: Column(
           mainAxisSize: MainAxisSize.min,
+
           children: [
             Container(
               width: 70,
@@ -946,6 +1242,7 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
                 color: const Color(0xFFFFEBEE),
                 borderRadius: BorderRadius.circular(20),
               ),
+
               child: const Icon(
                 Icons.cloud_off_rounded,
                 color: Color(0xFFC62828),
@@ -981,13 +1278,17 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
             SizedBox(
               height: 40,
+
               child: ElevatedButton.icon(
                 onPressed: _fetchNewlyLaunchedQuizzes,
+
                 icon: const Icon(Icons.refresh_rounded, size: 17),
+
                 label: const Text(
                   'Retry',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
+
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5B4BDB),
                   foregroundColor: Colors.white,
@@ -1012,24 +1313,29 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   Widget _buildEmpty() {
     return RefreshIndicator(
       color: const Color(0xFF5B4BDB),
+
       onRefresh: _fetchNewlyLaunchedQuizzes,
+
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
+
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.25),
 
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 30),
+
               child: Column(
                 children: [
                   Container(
                     width: 76,
                     height: 76,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEDEAFF),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEDEAFF),
                       shape: BoxShape.circle,
                     ),
+
                     child: const Icon(
                       Icons.rocket_launch_outlined,
                       color: Color(0xFF5B4BDB),
