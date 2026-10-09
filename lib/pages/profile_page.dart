@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:quiz/pages/about_app.dart';
 import 'package:quiz/pages/change_password.dart';
-import 'package:quiz/pages/edit_profile.dart';
 import 'package:quiz/pages/help_support.dart';
 import 'package:quiz/pages/notification.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,7 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
   int _correctAnswers = 0;
   int _incorrectAnswers = 0;
   double _accuracy = 0.0;
-  final int _studyStreak = 0;
+  int _currentStreak = 0;
 
   @override
   void initState() {
@@ -107,16 +106,26 @@ class _ProfilePageState extends State<ProfilePage> {
               user['is_premium'].toString() == '1';
           _memberSince = memberSince;
           _profileImage = user['profile_image']?.toString();
-          _testsAttempted = int.tryParse(user['total_tests']?.toString() ?? '0') ?? 0;
-          _testsCompleted = int.tryParse(user['total_completed']?.toString() ?? '0') ?? 0;
-          _testsAbandoned = int.tryParse(user['total_abandoned']?.toString() ?? '0') ?? 0;
-          _totalQuestions = int.tryParse(user['total_questions']?.toString() ?? '0') ?? 0;
-          _correctAnswers = int.tryParse(user['total_correct']?.toString() ?? '0') ?? 0;
-          _incorrectAnswers = int.tryParse(user['total_incorrect']?.toString() ?? '0') ?? 0;
-          _accuracy = double.tryParse(user['percentage']?.toString() ?? '0') ?? 0.0;
+          _testsAttempted =
+              int.tryParse(user['total_tests']?.toString() ?? '0') ?? 0;
+          _testsCompleted =
+              int.tryParse(user['total_completed']?.toString() ?? '0') ?? 0;
+          _testsAbandoned =
+              int.tryParse(user['total_abandoned']?.toString() ?? '0') ?? 0;
+          _totalQuestions =
+              int.tryParse(user['total_questions']?.toString() ?? '0') ?? 0;
+          _correctAnswers =
+              int.tryParse(user['total_correct']?.toString() ?? '0') ?? 0;
+          _incorrectAnswers =
+              int.tryParse(user['total_incorrect']?.toString() ?? '0') ?? 0;
+          _accuracy =
+              double.tryParse(user['percentage']?.toString() ?? '0') ?? 0.0;
+          _currentStreak =
+              int.tryParse(user['current_streak']?.toString() ?? '0') ?? 0;
           _isLoading = false;
         });
       } else {
+        debugPrint('User info response for $_userId: ${response.body}');
         throw Exception(
           responseData['message'] ?? 'Unable to load user information.',
         );
@@ -781,12 +790,40 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
 
-                Text(
-                  '$_studyStreak Days',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFE28A00),
+                Container(
+                  width: 50,
+                  height: 50,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFFFF3D6),
+                    border: Border.all(
+                      color: const Color(0xFFE28A00),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$_currentStreak',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFE28A00),
+                          height: 1.0,
+                        ),
+                      ),
+                      Text(
+                        _currentStreak == 1 ? 'Day' : 'Days',
+                        style: const TextStyle(
+                          fontSize: 7,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFE28A00),
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -802,6 +839,13 @@ class _ProfilePageState extends State<ProfilePage> {
   // ================================================================
 
   Widget _buildAchievementsCard() {
+    final hasAchievements =
+        _isPremium ||
+        _currentStreak >= 7 ||
+        _testsCompleted >= 10 ||
+        _accuracy >= 75 ||
+        _correctAnswers > 300;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -827,123 +871,185 @@ class _ProfilePageState extends State<ProfilePage> {
 
           const SizedBox(height: 10),
 
-          SizedBox(
-            height: 76,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              children: [
-                if (_isPremium)
-                  _AchievementItem(
-                    icon: Icons.workspace_premium_rounded,
-                    title: 'Premium',
-                    subtitle: 'Member',
-                    color: const Color(0xFFE0445A),
-                    background: const Color(0xFFFDE8ED),
+          if (!hasAchievements)
+            Container(
+              width: double.infinity,
+              height: 76,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F9FC),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.emoji_events_outlined,
+                    size: 22,
+                    color: Color(0xFF8993A6),
                   ),
+                  SizedBox(height: 4),
+                  Text(
+                    'No Achievements Yet',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF65728A),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            SizedBox(
+              height: 76,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                children: [
+                  if (_isPremium)
+                    _AchievementItem(
+                      icon: Icons.workspace_premium_rounded,
+                      title: 'Premium',
+                      subtitle: 'Member',
+                      color: const Color(0xFFE0445A),
+                      background: const Color(0xFFFDE8ED),
+                    ),
 
-                if (_studyStreak >= 7)
-                  _AchievementItem(
-                    icon: Icons.local_fire_department_rounded,
-                    title: '7 Day',
-                    subtitle: 'Streak',
-                    color: const Color(0xFFF39A00),
-                    background: const Color(0xFFFFF4DF),
-                  ),
+                  if (_currentStreak >= 365)
+                    _AchievementItem(
+                      icon: Icons.local_fire_department_rounded,
+                      title: '365 Days',
+                      subtitle: 'Streak',
+                      color: const Color(0xFFF39A00),
+                      background: const Color(0xFFFFF4DF),
+                    )
+                  else if (_currentStreak >= 200)
+                    _AchievementItem(
+                      icon: Icons.local_fire_department_rounded,
+                      title: '200 Days',
+                      subtitle: 'Streak',
+                      color: const Color(0xFFF39A00),
+                      background: const Color(0xFFFFF4DF),
+                    )
+                  else if (_currentStreak >= 100)
+                    _AchievementItem(
+                      icon: Icons.local_fire_department_rounded,
+                      title: '100 Days',
+                      subtitle: 'Streak',
+                      color: const Color(0xFFF39A00),
+                      background: const Color(0xFFFFF4DF),
+                    )
+                  else if (_currentStreak >= 50)
+                    _AchievementItem(
+                      icon: Icons.local_fire_department_rounded,
+                      title: '50 Days',
+                      subtitle: 'Streak',
+                      color: const Color(0xFFF39A00),
+                      background: const Color(0xFFFFF4DF),
+                    )
+                  else if (_currentStreak >= 7)
+                    _AchievementItem(
+                      icon: Icons.local_fire_department_rounded,
+                      title: '7 Days',
+                      subtitle: 'Streak',
+                      color: const Color(0xFFF39A00),
+                      background: const Color(0xFFFFF4DF),
+                    ),
 
-                if (_testsCompleted >= 1000)
-                  _AchievementItem(
-                    icon: Icons.quiz_rounded,
-                    title: '1000',
-                    subtitle: 'Tests',
-                    color: const Color(0xFF1769E0),
-                    background: const Color(0xFFEAF2FF),
-                  )
-                else if (_testsCompleted >= 500)
-                  _AchievementItem(
-                    icon: Icons.quiz_rounded,
-                    title: '500',
-                    subtitle: 'Tests',
-                    color: const Color(0xFF1769E0),
-                    background: const Color(0xFFEAF2FF),
-                  )
-                else if (_testsCompleted >= 100)
-                  _AchievementItem(
-                    icon: Icons.quiz_rounded,
-                    title: '100',
-                    subtitle: 'Tests',
-                    color: const Color(0xFF1769E0),
-                    background: const Color(0xFFEAF2FF),
-                  )
-                else if (_testsCompleted >= 10)
-                  _AchievementItem(
-                    icon: Icons.quiz_rounded,
-                    title: '10',
-                    subtitle: 'Tests',
-                    color: const Color(0xFF1769E0),
-                    background: const Color(0xFFEAF2FF),
-                  ),
+                  if (_testsCompleted >= 1000)
+                    _AchievementItem(
+                      icon: Icons.quiz_rounded,
+                      title: '1000',
+                      subtitle: 'Tests',
+                      color: const Color(0xFF1769E0),
+                      background: const Color(0xFFEAF2FF),
+                    )
+                  else if (_testsCompleted >= 500)
+                    _AchievementItem(
+                      icon: Icons.quiz_rounded,
+                      title: '500',
+                      subtitle: 'Tests',
+                      color: const Color(0xFF1769E0),
+                      background: const Color(0xFFEAF2FF),
+                    )
+                  else if (_testsCompleted >= 100)
+                    _AchievementItem(
+                      icon: Icons.quiz_rounded,
+                      title: '100',
+                      subtitle: 'Tests',
+                      color: const Color(0xFF1769E0),
+                      background: const Color(0xFFEAF2FF),
+                    )
+                  else if (_testsCompleted >= 10)
+                    _AchievementItem(
+                      icon: Icons.quiz_rounded,
+                      title: '10',
+                      subtitle: 'Tests',
+                      color: const Color(0xFF1769E0),
+                      background: const Color(0xFFEAF2FF),
+                    ),
 
-                if (_accuracy == 100)
-                  _AchievementItem(
-                    icon: Icons.star_rounded,
-                    title: '100%',
-                    subtitle: 'Accuracy',
-                    color: const Color(0xFF7A4FE8),
-                    background: const Color(0xFFF0EAFE),
-                  )
-                else if (_accuracy >= 95)
-                  _AchievementItem(
-                    icon: Icons.star_rounded,
-                    title: '95%',
-                    subtitle: 'Accuracy',
-                    color: const Color(0xFF7A4FE8),
-                    background: const Color(0xFFF0EAFE),
-                  )
-                else if (_accuracy >= 90)
-                  _AchievementItem(
-                    icon: Icons.star_rounded,
-                    title: '90%',
-                    subtitle: 'Accuracy',
-                    color: const Color(0xFF7A4FE8),
-                    background: const Color(0xFFF0EAFE),
-                  )
-                else if (_accuracy >= 85)
-                  _AchievementItem(
-                    icon: Icons.star_rounded,
-                    title: '85%',
-                    subtitle: 'Accuracy',
-                    color: const Color(0xFF7A4FE8),
-                    background: const Color(0xFFF0EAFE),
-                  )
-                else if (_accuracy >= 80)
-                  _AchievementItem(
-                    icon: Icons.star_rounded,
-                    title: '80%',
-                    subtitle: 'Accuracy',
-                    color: const Color(0xFF7A4FE8),
-                    background: const Color(0xFFF0EAFE),
-                  )
-                else if (_accuracy >= 75)
-                  _AchievementItem(
-                    icon: Icons.star_rounded,
-                    title: '75%',
-                    subtitle: 'Accuracy',
-                    color: const Color(0xFF7A4FE8),
-                    background: const Color(0xFFF0EAFE),
-                  ),
+                  if (_accuracy == 100)
+                    _AchievementItem(
+                      icon: Icons.star_rounded,
+                      title: '100%',
+                      subtitle: 'Accuracy',
+                      color: const Color(0xFF7A4FE8),
+                      background: const Color(0xFFF0EAFE),
+                    )
+                  else if (_accuracy >= 95)
+                    _AchievementItem(
+                      icon: Icons.star_rounded,
+                      title: '95%',
+                      subtitle: 'Accuracy',
+                      color: const Color(0xFF7A4FE8),
+                      background: const Color(0xFFF0EAFE),
+                    )
+                  else if (_accuracy >= 90)
+                    _AchievementItem(
+                      icon: Icons.star_rounded,
+                      title: '90%',
+                      subtitle: 'Accuracy',
+                      color: const Color(0xFF7A4FE8),
+                      background: const Color(0xFFF0EAFE),
+                    )
+                  else if (_accuracy >= 85)
+                    _AchievementItem(
+                      icon: Icons.star_rounded,
+                      title: '85%',
+                      subtitle: 'Accuracy',
+                      color: const Color(0xFF7A4FE8),
+                      background: const Color(0xFFF0EAFE),
+                    )
+                  else if (_accuracy >= 80)
+                    _AchievementItem(
+                      icon: Icons.star_rounded,
+                      title: '80%',
+                      subtitle: 'Accuracy',
+                      color: const Color(0xFF7A4FE8),
+                      background: const Color(0xFFF0EAFE),
+                    )
+                  else if (_accuracy >= 75)
+                    _AchievementItem(
+                      icon: Icons.star_rounded,
+                      title: '75%',
+                      subtitle: 'Accuracy',
+                      color: const Color(0xFF7A4FE8),
+                      background: const Color(0xFFF0EAFE),
+                    ),
 
-                if (_correctAnswers > 300)
-                  _AchievementItem(
-                    icon: Icons.check_circle_rounded,
-                    title: '300+',
-                    subtitle: 'Correct',
-                    color: const Color(0xFF0DAA70),
-                    background: const Color(0xFFE7FAF2),
-                  ),
-              ],
+                  if (_correctAnswers > 300)
+                    _AchievementItem(
+                      icon: Icons.check_circle_rounded,
+                      title: '300+',
+                      subtitle: 'Correct',
+                      color: const Color(0xFF0DAA70),
+                      background: const Color(0xFFE7FAF2),
+                    ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -992,7 +1098,9 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const NotificationsPage()),
+                MaterialPageRoute(
+                  builder: (context) => const NotificationsPage(),
+                ),
               );
             },
           ),
@@ -1005,7 +1113,9 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ChangePasswordPage()),
+                MaterialPageRoute(
+                  builder: (context) => const ChangePasswordPage(),
+                ),
               );
             },
           ),
@@ -1018,7 +1128,9 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const HelpSupportPage()),
+                MaterialPageRoute(
+                  builder: (context) => const HelpSupportPage(),
+                ),
               );
             },
           ),
@@ -1031,7 +1143,9 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const AboutQuizzyPage()),
+                MaterialPageRoute(
+                  builder: (context) => const AboutQuizzyPage(),
+                ),
               );
             },
           ),

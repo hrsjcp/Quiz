@@ -212,7 +212,7 @@ class _HomePageState extends State<HomePage> {
     );
 
     // User selected Cancel
-    if (shouldLogin != true || !mounted) {
+    if (shouldLogin != true || !mounted || !context.mounted) {
       return;
     }
 
@@ -768,71 +768,71 @@ class _HomePageState extends State<HomePage> {
   // SEARCH BAR
   // ================================================================
 
-  Widget _buildSearchBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        height: 58,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE3E8F2)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            const SizedBox(width: 14),
+  // Widget _buildSearchBar(BuildContext context) {
+  //   return Padding(
+  //     padding: const EdgeInsets.symmetric(horizontal: 16),
+  //     child: Container(
+  //       height: 58,
+  //       decoration: BoxDecoration(
+  //         color: Colors.white,
+  //         borderRadius: BorderRadius.circular(16),
+  //         border: Border.all(color: const Color(0xFFE3E8F2)),
+  //         boxShadow: [
+  //           BoxShadow(
+  //             color: Colors.black.withValues(alpha: 0.025),
+  //             blurRadius: 8,
+  //             offset: const Offset(0, 3),
+  //           ),
+  //         ],
+  //       ),
+  //       child: Row(
+  //         children: [
+  //           const SizedBox(width: 14),
 
-            const Icon(
-              Icons.search_rounded,
-              size: 25,
-              color: Color(0xFF65728C),
-            ),
+  //           const Icon(
+  //             Icons.search_rounded,
+  //             size: 25,
+  //             color: Color(0xFF65728C),
+  //           ),
 
-            const SizedBox(width: 10),
+  //           const SizedBox(width: 10),
 
-            const Expanded(
-              child: TextField(
-                textInputAction: TextInputAction.search,
-                style: TextStyle(fontSize: 14),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  isDense: true,
-                  hintText: 'Search subjects, tests, topics...',
-                  hintStyle: TextStyle(
-                    color: Color(0xFF68758F),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
+  //           const Expanded(
+  //             child: TextField(
+  //               textInputAction: TextInputAction.search,
+  //               style: TextStyle(fontSize: 14),
+  //               decoration: InputDecoration(
+  //                 border: InputBorder.none,
+  //                 isDense: true,
+  //                 hintText: 'Search subjects, tests, topics...',
+  //                 hintStyle: TextStyle(
+  //                   color: Color(0xFF68758F),
+  //                   fontSize: 14,
+  //                   fontWeight: FontWeight.w500,
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
 
-            Container(
-              width: 36,
-              height: 36,
-              margin: const EdgeInsets.only(right: 7),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F7FB),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Icon(
-                Icons.tune_rounded,
-                size: 19,
-                color: Color(0xFF6C7890),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  //           Container(
+  //             width: 36,
+  //             height: 36,
+  //             margin: const EdgeInsets.only(right: 7),
+  //             decoration: BoxDecoration(
+  //               color: const Color(0xFFF5F7FB),
+  //               borderRadius: BorderRadius.circular(11),
+  //             ),
+  //             child: const Icon(
+  //               Icons.tune_rounded,
+  //               size: 19,
+  //               color: Color(0xFF6C7890),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   // ================================================================
   // STANDARDS SECTION
