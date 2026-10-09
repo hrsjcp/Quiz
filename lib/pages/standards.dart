@@ -107,6 +107,7 @@ class _StandardsPageState extends State<StandardsPage> {
               'subtitle': item['subtitle'] ?? '',
               'icon': AppUtils.getIcon(item['icon']),
               'color': AppUtils.getColor(item['color']),
+              'subject_count': int.tryParse(item['subject_count']?.toString() ?? '0') ?? 0,
             };
           })
           .toList();
@@ -682,12 +683,12 @@ class _StandardCard extends StatelessWidget {
                       // ------------------------------------------------
                       // SUBJECT COUNT
                       // ------------------------------------------------
-                      const SizedBox(
+                      SizedBox(
                         height: 16,
                         width: double.infinity,
 
                         child: Text(
-                          'Subjects: 10',
+                          'Subjects: ${standard['subject_count'] ?? 0}',
 
                           maxLines: 1,
 

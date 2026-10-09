@@ -56,9 +56,36 @@ class TestResultPage extends StatelessWidget {
     return percentage.round();
   }
 
-  bool get passed {
-    return roundedPercentage >= passingPercentage;
+  /// Performance bracket is based on the rounded percentage.
+  String get performanceLabel {
+    if (roundedPercentage <= 33) return 'Needs Practice';
+    if (roundedPercentage <= 50) return 'Needs Improvement';
+    if (roundedPercentage <= 70) return 'Good';
+    if (roundedPercentage <= 90) return 'Great';
+    return 'Excellent';
   }
+
+  Color get performanceColor {
+    if (roundedPercentage <= 33) {
+      return const Color(0xFFE53935); // Red
+    } else if (roundedPercentage <= 49) {
+      return const Color(0xFFF9A825); // Yellow
+    } else if (roundedPercentage <= 69) {
+      return const Color(0xFF8BC34A); // Light green
+    } else if (roundedPercentage <= 89) {
+      return const Color(0xFF2EAD65); // Medium green
+    } else {
+      return const Color(0xFF087443); // Dark green
+    } // Green
+  }
+
+  Color get performanceBackgroundColor {
+    if (roundedPercentage <= 33) return const Color(0xFFFFEBEE);
+    if (roundedPercentage <= 50) return const Color(0xFFFFF8E1);
+    return const Color(0xFFE8F5E9);
+  }
+
+  bool get passed => roundedPercentage >= 51;
 
   // ================================================================
   // BUILD
@@ -222,9 +249,10 @@ class TestResultPage extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: passed
-                    ? const [Color(0xFFE5FAF0), Color(0xFFF0FFF7)]
-                    : const [Color(0xFFFFF1F1), Color(0xFFFFF8F8)],
+                colors: [
+                  performanceBackgroundColor,
+                  performanceBackgroundColor.withValues(alpha: 0.55),
+                ],
               ),
             ),
             child: Row(
@@ -243,9 +271,7 @@ class TestResultPage extends StatelessWidget {
                         width: 60,
                         height: 60,
                         decoration: BoxDecoration(
-                          color: passed
-                              ? const Color(0xFFFFF4C7)
-                              : const Color(0xFFFFE5E5),
+                          color: performanceBackgroundColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -255,9 +281,7 @@ class TestResultPage extends StatelessWidget {
                             ? Icons.emoji_events_rounded
                             : Icons.emoji_events_outlined,
                         size: 53,
-                        color: passed
-                            ? const Color(0xFFF5B400)
-                            : const Color(0xFFEA526F),
+                        color: performanceColor,
                       ),
 
                       // Star
@@ -290,9 +314,7 @@ class TestResultPage extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          color: passed
-                              ? const Color(0xFF006B38)
-                              : const Color(0xFF9D2838),
+                          color: performanceColor,
                           height: 1.05,
                         ),
                       ),
@@ -306,9 +328,7 @@ class TestResultPage extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: passed
-                              ? const Color(0xFF246247)
-                              : const Color(0xFF77505A),
+                          color: performanceColor,
                         ),
                       ),
                     ],
@@ -382,7 +402,7 @@ class TestResultPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: passed ? const Color(0xFFE2F9EF) : const Color(0xFFFFE9ED),
+        color: performanceBackgroundColor,
         borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
@@ -392,7 +412,7 @@ class TestResultPage extends StatelessWidget {
             width: 27,
             height: 27,
             decoration: BoxDecoration(
-              color: passed ? const Color(0xFF10B879) : const Color(0xFFF04462),
+              color: performanceColor,
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -413,21 +433,17 @@ class TestResultPage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: passed
-                      ? const Color(0xFF078A5B)
-                      : const Color(0xFFD73550),
+                  color: performanceColor,
                 ),
               ),
 
               const SizedBox(height: 1),
 
               Text(
-                passed ? 'Great Job!' : 'Keep Practicing!',
+                performanceLabel,
                 style: TextStyle(
                   fontSize: 8,
-                  color: passed
-                      ? const Color(0xFF15986B)
-                      : const Color(0xFFE05A6D),
+                  color: performanceColor,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -498,9 +514,7 @@ class TestResultPage extends StatelessWidget {
                         strokeCap: StrokeCap.round,
                         backgroundColor: Colors.transparent,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          passed
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFF04462),
+                          performanceColor,
                         ),
                       ),
                     ),
@@ -561,16 +575,14 @@ class TestResultPage extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 31,
                         fontWeight: FontWeight.w900,
-                        color: passed
-                            ? const Color(0xFF07945F)
-                            : const Color(0xFFE03D58),
+                        color: performanceColor,
                       ),
                     ),
 
                     const SizedBox(height: 0),
 
                     const Text(
-                      'Your Score',
+                      'Performance',
                       style: TextStyle(
                         fontSize: 12,
                         color: Color(0xFF65718C),
@@ -587,25 +599,21 @@ class TestResultPage extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: passed
-                            ? const Color(0xFFEAFBF3)
-                            : const Color(0xFFFFEEF1),
+                        color: performanceBackgroundColor,
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            passed ? 'Nice Work!' : 'Keep Practicing!',
+                            performanceLabel,
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: passed
-                                  ? const Color(0xFF087544)
-                                  : const Color(0xFFD63D57),
+                              color: performanceColor,
                             ),
                           ),
 
