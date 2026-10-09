@@ -603,179 +603,189 @@ class _QuizCard extends StatelessWidget {
 
   const _QuizCard({required this.quiz, required this.onTap});
 
-  // ================================================================
-  // DIFFICULTY COLOR
-  // ================================================================
-
   Color _getDifficultyColor(String difficulty) {
     switch (difficulty.toLowerCase()) {
       case 'easy':
-        return const Color(0xFF159A68);
-
+        return const Color(0xFF1B8A4B);
       case 'medium':
-        return const Color(0xFFE58A00);
-
+        return const Color(0xFFEF8C00);
       case 'hard':
-        return const Color(0xFFE5394F);
-
+        return const Color(0xFFD32F2F);
       default:
-        return const Color(0xFF1769E0);
+        return const Color(0xFF5B4BDB);
     }
   }
-
-  // ================================================================
-  // DIFFICULTY BACKGROUND
-  // ================================================================
 
   Color _getDifficultyBackground(String difficulty) {
     switch (difficulty.toLowerCase()) {
       case 'easy':
-        return const Color(0xFFE8F9F1);
-
+        return const Color(0xFFE8F7EF);
       case 'medium':
-        return const Color(0xFFFFF4DF);
-
+        return const Color(0xFFFFF4E5);
       case 'hard':
-        return const Color(0xFFFFE9ED);
-
+        return const Color(0xFFFFEBEE);
       default:
-        return const Color(0xFFEAF2FF);
+        return const Color(0xFFEDEAFF);
     }
   }
 
-  // ================================================================
-  // BUILD
-  // ================================================================
-
   @override
   Widget build(BuildContext context) {
-    final String difficulty = quiz['difficulty']?.toString() ?? 'Easy';
-
-    final Color difficultyColor = _getDifficultyColor(difficulty);
-
-    final Color difficultyBackground = _getDifficultyBackground(difficulty);
+    final IconData icon = quiz['icon'] is IconData
+        ? quiz['icon'] as IconData
+        : Icons.quiz_outlined;
 
     final String title = quiz['title']?.toString() ?? 'Quiz';
-
+    final String difficulty = quiz['difficulty']?.toString() ?? 'Easy';
     final int questions = _toInt(quiz['questions']);
-
     final int duration = _toInt(quiz['duration']);
+    final String subjectName = quiz['subjectName']?.toString() ?? '';
+    final String chapterName = quiz['chapterName']?.toString() ?? '';
+
+    final Color difficultyColor = _getDifficultyColor(difficulty);
+    final Color difficultyBackground = _getDifficultyBackground(difficulty);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(17),
         child: Container(
           width: double.infinity,
-
-          // Compact padding
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-
+          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE6ECF4), width: 1),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: const Color(0xFFE6EAF2)),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.025),
-                blurRadius: 7,
-                offset: const Offset(0, 2),
+                blurRadius: 9,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
-
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // ======================================================
-              // LEFT ICON
-              // ======================================================
+              // Quiz icon tile, matching Newly Launched.
               Container(
                 width: 58,
                 height: 58,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF2FF),
-                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFEAE7FF), Color(0xFFF3E9FF)],
+                  ),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-                child: const Icon(
-                  Icons.description_outlined,
-                  color: Color(0xFF1769E0),
-                  size: 33,
-                ),
+                child: Icon(icon, color: const Color(0xFF5B4BDB), size: 31),
               ),
-
               const SizedBox(width: 11),
-
-              // ======================================================
-              // TITLE + DETAILS
-              // ======================================================
               Expanded(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    // ------------------------------------------------
-                    // TITLE
-                    // ------------------------------------------------
                     Text(
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF101A35),
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        height: 1.1,
+                        color: Color(0xFF10182E),
                       ),
                     ),
-
-                    const SizedBox(height: 6),
-
-                    // ------------------------------------------------
-                    // QUESTIONS + DURATION
-                    // ------------------------------------------------
-                    Text(
-                      '$questions Questions • $duration mins',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF65728A),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        height: 1.1,
-                      ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.help_outline_rounded,
+                          size: 14,
+                          color: Color(0xFF758198),
+                        ),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            '$questions Questions',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: Color(0xFF5D6980),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.schedule_outlined,
+                          size: 14,
+                          color: Color(0xFF758198),
+                        ),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            '$duration mins',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: Color(0xFF5D6980),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                    if (subjectName.isNotEmpty || chapterName.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.menu_book_outlined,
+                            size: 13,
+                            color: Color(0xFF8A94A7),
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              _buildPathText(subjectName, chapterName),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                color: Color(0xFF8993A5),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
-
-              const SizedBox(width: 6),
-
-              // ======================================================
-              // DIFFICULTY BADGE
-              // ======================================================
-              //
-              // No icon here.
-              // Only Easy / Medium / Hard.
-              // ======================================================
+              const SizedBox(width: 8),
               Container(
-                constraints: const BoxConstraints(minWidth: 52),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                constraints: const BoxConstraints(minWidth: 50),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
                 decoration: BoxDecoration(
                   color: difficultyBackground,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  difficulty,
+                  difficulty.isEmpty ? 'Easy' : difficulty,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: difficultyColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -786,19 +796,19 @@ class _QuizCard extends StatelessWidget {
     );
   }
 
-  // ================================================================
-  // INTEGER CONVERSION
-  // ================================================================
+  String _buildPathText(String subject, String chapter) {
+    if (subject.isNotEmpty && chapter.isNotEmpty) {
+      return '$subject • $chapter';
+    }
+    if (subject.isNotEmpty) {
+      return subject;
+    }
+    return chapter;
+  }
 
   int _toInt(dynamic value) {
-    if (value is int) {
-      return value;
-    }
-
-    if (value is double) {
-      return value.toInt();
-    }
-
+    if (value is int) return value;
+    if (value is double) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }

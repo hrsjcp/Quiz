@@ -1132,15 +1132,17 @@ class _MyTestsPageState extends State<MyTestsPage> {
   // ============================================================
 
   Color _getScoreColor(double percentage) {
-    if (percentage >= 80) {
-      return const Color(0xFF16A36A);
+    if (percentage <= 33) {
+      return const Color(0xFFE53935); // Red
+    } else if (percentage <= 49) {
+      return const Color(0xFFF9A825); // Yellow
+    } else if (percentage <= 69) {
+      return const Color(0xFF8BC34A); // Light green
+    } else if (percentage <= 89) {
+      return const Color(0xFF2EAD65); // Medium green
+    } else {
+      return const Color(0xFF087443); // Dark green
     }
-
-    if (percentage >= 60) {
-      return const Color(0xFFF2A900);
-    }
-
-    return const Color(0xFFE74C3C);
   }
 
   // ============================================================

@@ -127,6 +127,8 @@ class _SubjectsPageState extends State<SubjectsPage> {
               'name': item['name'] ?? '',
               'code': item['code'] ?? '',
               'subtitle': item['subtitle'] ?? '',
+              'chapter_count':
+                  int.tryParse(item['chapter_count']?.toString() ?? '0') ?? 0,
               'icon': AppUtils.getIcon(item['icon']),
               'color': AppUtils.getColor(item['color']),
             };
@@ -630,7 +632,8 @@ class _SubjectCard extends StatelessWidget {
 
     final String subjectName = subject['name']?.toString() ?? '';
 
-    final String subtitle = subject['subtitle']?.toString() ?? '';
+    final int chapterCount =
+        int.tryParse(subject['chapter_count']?.toString() ?? '0') ?? 0;
 
     return Material(
       color: Colors.transparent,
@@ -718,7 +721,7 @@ class _SubjectCard extends StatelessWidget {
                         height: 16,
                         width: double.infinity,
                         child: Text(
-                          subtitle.isNotEmpty ? "Tests: 10" : 'View Subject',
+                          'Chapters: $chapterCount',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,

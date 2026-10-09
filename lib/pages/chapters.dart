@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'quizzes.dart';
 import '../utils/api_constants.dart';
@@ -41,13 +42,59 @@ class _ChaptersPageState extends State<ChaptersPage> {
   String? errorMessage;
 
   // ================================================================
+  // SEARCH
+  // ================================================================
+
+  final TextEditingController _searchController = TextEditingController();
+  String searchQuery = '';
+
+  // ================================================================
   // INIT
   // ================================================================
 
   @override
   void initState() {
     super.initState();
+
+    _searchController.addListener(() {
+      if (!mounted) return;
+      setState(() {
+        searchQuery = _searchController.text.trim().toLowerCase();
+      });
+    });
+
     fetchChapters();
+  }
+
+  // ================================================================
+  // DISPOSE
+  // ================================================================
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  // ================================================================
+  // FILTERED CHAPTERS
+  // ================================================================
+
+  List<Map<String, dynamic>> get filteredChapters {
+    if (searchQuery.isEmpty) {
+      return chapters;
+    }
+
+    return chapters.where((chapter) {
+      final String name = chapter['name']?.toString().toLowerCase() ?? '';
+      final String chapterNo =
+          chapter['chapter_no']?.toString().toLowerCase() ?? '';
+      final String chapterId = chapter['id']?.toString().toLowerCase() ?? '';
+
+      return name.contains(searchQuery) ||
+          chapterNo.contains(searchQuery) ||
+          chapterId.contains(searchQuery);
+    }).toList();
   }
 
   // ================================================================
@@ -63,8 +110,19 @@ class _ChaptersPageState extends State<ChaptersPage> {
     }
 
     try {
-      final uri = Uri.parse(
-        '$baseUrl/chapters.php?subject_id=${widget.subjectId}',
+      // Read the logged-in user's ID from SharedPreferences.
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? userId = prefs.getString('user_code');
+
+      if (userId == null || userId.trim().isEmpty) {
+        throw Exception('User not logged in. Please log in and try again.');
+      }
+
+      final uri = Uri.parse('$baseUrl/chapters.php').replace(
+        queryParameters: {
+          'subject_id': widget.subjectId.toString(),
+          'user_id': userId.trim(),
+        },
       );
 
       debugPrint('Chapters API URL: $uri');
@@ -138,41 +196,6 @@ class _ChaptersPageState extends State<ChaptersPage> {
   }
 
   // ================================================================
-  // COMPLETED CHAPTERS
-  // ================================================================
-
-  int get completedChapters {
-    int completed = 0;
-
-    for (final chapter in chapters) {
-      final dynamic completedValue = chapter['completed'];
-
-      final String status = chapter['status']?.toString().toLowerCase() ?? '';
-
-      if (completedValue == true ||
-          completedValue == 1 ||
-          completedValue?.toString() == '1' ||
-          status == 'completed') {
-        completed++;
-      }
-    }
-
-    return completed;
-  }
-
-  // ================================================================
-  // PROGRESS
-  // ================================================================
-
-  double get progress {
-    if (totalChapters == 0) {
-      return 0;
-    }
-
-    return completedChapters / totalChapters;
-  }
-
-  // ================================================================
   // BUILD
   // ================================================================
 
@@ -185,6 +208,8 @@ class _ChaptersPageState extends State<ChaptersPage> {
         child: Column(
           children: [
             _buildHeader(),
+
+            _buildSearch(),
 
             Expanded(child: _buildBody()),
           ],
@@ -312,7 +337,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
     int total = 0;
 
     for (final chapter in chapters) {
-      final dynamic value = chapter['tests_count'];
+      final dynamic value = chapter['quiz_count'] ?? chapter['tests_count'];
 
       if (value != null) {
         total += int.tryParse(value.toString()) ?? 0;
@@ -320,6 +345,75 @@ class _ChaptersPageState extends State<ChaptersPage> {
     }
 
     return total;
+  }
+
+  // ================================================================
+  // SEARCH
+  // ================================================================
+
+  Widget _buildSearch() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Container(
+          height: 50,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFDDE5F3)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const SizedBox(width: 14),
+              const Icon(
+                Icons.search_rounded,
+                size: 25,
+                color: Color(0xFF5E6C86),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF18223B),
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    hintText: 'Search chapters...',
+                    hintStyle: TextStyle(
+                      color: Color(0xFF66738C),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+              if (searchQuery.isNotEmpty)
+                IconButton(
+                  onPressed: _searchController.clear,
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: Color(0xFF7A859A),
+                  ),
+                ),
+              const SizedBox(width: 3),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   // ================================================================
@@ -379,6 +473,35 @@ class _ChaptersPageState extends State<ChaptersPage> {
     }
 
     // --------------------------------------------------------------
+    // FILTERED RESULTS
+    // --------------------------------------------------------------
+
+    final List<Map<String, dynamic>> visibleChapters = filteredChapters;
+
+    if (visibleChapters.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: fetchChapters,
+        color: const Color(0xFF2166E8),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          children: const [
+            SizedBox(height: 150),
+            Icon(Icons.search_off_rounded, size: 42, color: Color(0xFF8993A7)),
+            SizedBox(height: 10),
+            Center(
+              child: Text(
+                'No chapters found.',
+                style: TextStyle(fontSize: 13, color: Color(0xFF626E84)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // --------------------------------------------------------------
     // MAIN CONTENT
     // --------------------------------------------------------------
 
@@ -394,13 +517,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
         padding: const EdgeInsets.fromLTRB(15, 3, 15, 20),
 
         children: [
-          // ==========================================================
-          // PROGRESS CARD
-          // ==========================================================
-          _buildProgressCard(),
-
-          const SizedBox(height: 20),
-
+          const SizedBox(height: 5),
           // ==========================================================
           // CHAPTER HEADER
           // ==========================================================
@@ -411,8 +528,8 @@ class _ChaptersPageState extends State<ChaptersPage> {
           // ==========================================================
           // CHAPTERS
           // ==========================================================
-          ...List.generate(chapters.length, (index) {
-            final chapter = chapters[index];
+          ...List.generate(visibleChapters.length, (index) {
+            final chapter = visibleChapters[index];
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 9),
@@ -447,197 +564,61 @@ class _ChaptersPageState extends State<ChaptersPage> {
   }
 
   // ================================================================
-  // PROGRESS CARD
-  // ================================================================
-
-  Widget _buildProgressCard() {
-    final int completed = completedChapters;
-
-    final int total = totalChapters;
-
-    final int percentage = (progress * 100).round();
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFEAF5FF), Color(0xFFF3F8FF)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDCEBFC)),
-      ),
-
-      child: Row(
-        children: [
-          // ==========================================================
-          // PROGRESS
-          // ==========================================================
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Your Progress',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF101A35),
-                  ),
-                ),
-
-                const SizedBox(height: 9),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 9,
-                          backgroundColor: const Color(0xFFDDE4EF),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF2877EF),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(width: 9),
-
-                    Text(
-                      '$percentage%',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF155DDB),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 7),
-
-                Text(
-                  '$completed of $total '
-                  'chapters completed',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF5B6B88),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(width: 10),
-
-          // ==========================================================
-          // DIVIDER
-          // ==========================================================
-          Container(width: 1, height: 65, color: const Color(0xFFD1DFF0)),
-
-          const SizedBox(width: 10),
-
-          // ==========================================================
-          // TROPHY
-          // ==========================================================
-          SizedBox(
-            width: 78,
-            child: Column(
-              children: [
-                Container(
-                  width: 43,
-                  height: 43,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF7E4),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.emoji_events_rounded,
-                    size: 24,
-                    color: Color(0xFFF4A900),
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  completed > 0 ? 'Keep going!' : 'Start learning!',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF101A35),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ================================================================
   // CHAPTER HEADER
   // ================================================================
 
   Widget _buildChapterHeader() {
     return Row(
       children: [
+        const SizedBox(width: 5),
         const Expanded(
           child: Text(
             'Chapters',
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w800,
               color: Color(0xFF101A35),
             ),
           ),
         ),
 
-        // ----------------------------------------------------------
-        // ALL CHAPTERS
-        // ----------------------------------------------------------
-        Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE3E9F3)),
-          ),
+        // // ----------------------------------------------------------
+        // // ALL CHAPTERS
+        // // ----------------------------------------------------------
+        // Container(
+        //   height: 40,
+        //   padding: const EdgeInsets.symmetric(horizontal: 10),
+        //   decoration: BoxDecoration(
+        //     color: Colors.white,
+        //     borderRadius: BorderRadius.circular(14),
+        //     border: Border.all(color: const Color(0xFFE3E9F3)),
+        //   ),
 
-          child: Row(
-            children: const [
-              Icon(Icons.swap_vert_rounded, size: 20, color: Color(0xFF172A51)),
+        //   child: Row(
+        //     children: const [
+        //       Icon(Icons.swap_vert_rounded, size: 20, color: Color(0xFF172A51)),
 
-              SizedBox(width: 5),
+        //       SizedBox(width: 5),
 
-              Text(
-                'All Chapters',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF253657),
-                ),
-              ),
+        //       Text(
+        //         'All Chapters',
+        //         style: TextStyle(
+        //           fontSize: 11,
+        //           fontWeight: FontWeight.w700,
+        //           color: Color(0xFF253657),
+        //         ),
+        //       ),
 
-              SizedBox(width: 3),
+        //       SizedBox(width: 3),
 
-              Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 19,
-                color: Color(0xFF145DE0),
-              ),
-            ],
-          ),
-        ),
+        //       Icon(
+        //         Icons.keyboard_arrow_down_rounded,
+        //         size: 19,
+        //         color: Color(0xFF145DE0),
+        //       ),
+        //     ],
+        //   ),
+        // ),
       ],
     );
   }
@@ -732,56 +713,42 @@ class _ChapterCard extends StatelessWidget {
 
   const _ChapterCard({required this.chapter, required this.onTap});
 
+  int _readInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final int chapterNo =
-        int.tryParse(chapter['chapter_no']?.toString() ?? '') ?? 0;
-
+    final int chapterNo = _readInt(chapter['chapter_no']);
     final String chapterName = chapter['name']?.toString() ?? '';
 
-    // --------------------------------------------------------------
-    // OPTIONAL API VALUES
-    // --------------------------------------------------------------
+    // API fields:
+    // quiz_count: total quizzes/tests available for this chapter.
+    // completed_quiz_count: distinct quizzes completed by the current user.
+    final int quizCount = _readInt(chapter['quiz_count']);
+    final int completedQuizCount = _readInt(chapter['completed_quiz_count']);
 
-    final int testsCount =
-        int.tryParse(chapter['tests_count']?.toString() ?? '') ?? 0;
-
-    final int questionsCount =
-        int.tryParse(chapter['questions_count']?.toString() ?? '') ?? 0;
-
-    final String status =
-        chapter['status']?.toString().toLowerCase() ?? 'not_started';
-
-    final bool isCompleted =
-        status == 'completed' ||
-        chapter['completed'] == true ||
-        chapter['completed'] == 1 ||
-        chapter['completed']?.toString() == '1';
-
-    final bool isInProgress =
-        status == 'in_progress' ||
-        status == 'in-progress' ||
-        status == 'progress';
+    final int safeCompletedCount = completedQuizCount
+        .clamp(0, quizCount > 0 ? quizCount : 0)
+        .toInt();
+    final double completionProgress = quizCount > 0
+        ? safeCompletedCount / quizCount
+        : 0.0;
+    final int completionPercentage = (completionProgress * 100).round();
 
     return Material(
       color: Colors.transparent,
-
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-
         child: Container(
           constraints: const BoxConstraints(minHeight: 88),
-
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
           decoration: BoxDecoration(
             color: Colors.white,
-
             borderRadius: BorderRadius.circular(16),
-
             border: Border.all(color: const Color(0xFFE7ECF4)),
-
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -790,23 +757,17 @@ class _ChapterCard extends StatelessWidget {
               ),
             ],
           ),
-
           child: Row(
             children: [
-              // ======================================================
-              // CHAPTER NUMBER
-              // ======================================================
+              // Chapter number
               Container(
                 width: 50,
                 height: 50,
-
                 decoration: const BoxDecoration(
                   color: Color(0xFFEAF4FF),
                   shape: BoxShape.circle,
                 ),
-
                 alignment: Alignment.center,
-
                 child: Text(
                   '$chapterNo',
                   style: const TextStyle(
@@ -816,12 +777,9 @@ class _ChapterCard extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(width: 10),
 
-              // ======================================================
-              // CHAPTER DETAILS
-              // ======================================================
+              // Chapter name and quiz completion progress
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -838,35 +796,17 @@ class _ChapterCard extends StatelessWidget {
                         height: 1.15,
                       ),
                     ),
-
-                    const SizedBox(height: 4),
-
+                    const SizedBox(height: 7),
                     _buildChapterMeta(
-                      testsCount: testsCount,
-                      questionsCount: questionsCount,
+                      quizCount: quizCount,
+                      completedQuizCount: safeCompletedCount,
+                      progress: completionProgress,
+                      percentage: completionPercentage,
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(width: 5),
-
-              // ======================================================
-              // STATUS
-              // ======================================================
-              _ChapterStatusBadge(
-                status: isCompleted
-                    ? 'completed'
-                    : isInProgress
-                    ? 'in_progress'
-                    : 'not_started',
-              ),
-
-              const SizedBox(width: 5),
-
-              // ======================================================
-              // ARROW
-              // ======================================================
+              const SizedBox(width: 8),
               const Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 15,
@@ -879,21 +819,18 @@ class _ChapterCard extends StatelessWidget {
     );
   }
 
-  // ================================================================
-  // CHAPTER META
-  // ================================================================
-
   Widget _buildChapterMeta({
-    required int testsCount,
-    required int questionsCount,
+    required int quizCount,
+    required int completedQuizCount,
+    required double progress,
+    required int percentage,
   }) {
-    if (testsCount > 0 && questionsCount > 0) {
-      return Text(
-        '$testsCount Tests • '
-        '$questionsCount Questions',
+    if (quizCount <= 0) {
+      return const Text(
+        'No tests available',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           color: Color(0xFF63718B),
           fontWeight: FontWeight.w500,
@@ -901,159 +838,47 @@ class _ChapterCard extends StatelessWidget {
       );
     }
 
-    if (testsCount > 0) {
-      return Text(
-        '$testsCount Tests',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 11,
-          color: Color(0xFF63718B),
-          fontWeight: FontWeight.w500,
-        ),
-      );
-    }
-
-    if (questionsCount > 0) {
-      return Text(
-        '$questionsCount Questions',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 11,
-          color: Color(0xFF63718B),
-          fontWeight: FontWeight.w500,
-        ),
-      );
-    }
-
-    return const Text(
-      'Explore chapter',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 11,
-        color: Color(0xFF63718B),
-        fontWeight: FontWeight.w500,
-      ),
-    );
-  }
-}
-
-// ====================================================================
-// CHAPTER STATUS BADGE
-// ====================================================================
-
-class _ChapterStatusBadge extends StatelessWidget {
-  final String status;
-
-  const _ChapterStatusBadge({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    // --------------------------------------------------------------
-    // COMPLETED
-    // --------------------------------------------------------------
-
-    if (status == 'completed') {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-
-        decoration: BoxDecoration(
-          color: const Color(0xFFE3F9EF),
-          borderRadius: BorderRadius.circular(10),
-        ),
-
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.check_circle_rounded,
-              size: 16,
-              color: Color(0xFF0EAC73),
-            ),
-
-            SizedBox(width: 4),
-
-            Text(
-              'Completed',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0E9C69),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // --------------------------------------------------------------
-    // IN PROGRESS
-    // --------------------------------------------------------------
-
-    if (status == 'in_progress') {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-
-        decoration: BoxDecoration(
-          color: const Color(0xFFE7F0FF),
-          borderRadius: BorderRadius.circular(10),
-        ),
-
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.play_circle_fill_rounded,
-              size: 16,
-              color: Color(0xFF2166E8),
-            ),
-
-            SizedBox(width: 4),
-
-            Text(
-              'In Progress',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1763DF),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // --------------------------------------------------------------
-    // NOT STARTED
-    // --------------------------------------------------------------
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F3F7),
-        borderRadius: BorderRadius.circular(10),
-      ),
-
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.lock_rounded, size: 15, color: Color(0xFF5E6B82)),
-
-          SizedBox(width: 4),
-
-          Text(
-            'Not Started',
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF526079),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$quizCount Tests • $completedQuizCount Completed',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 11,
+            color: Color(0xFF63718B),
+            fontWeight: FontWeight.w500,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 5,
+                  backgroundColor: const Color(0xFFE7EDF6),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    Color(0xFF2877EF),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              '$percentage%',
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF155DDB),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
