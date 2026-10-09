@@ -178,7 +178,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.025),
+            color: Colors.black.withValues(alpha: 0.025),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -190,7 +190,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
             width: 62,
             height: 62,
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.09),
+              color: primaryColor.withValues(alpha: 0.09),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -341,10 +341,10 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
           vertical: 12,
         ),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.06),
+          color: color.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
-            color: color.withOpacity(0.12),
+            color: color.withValues(alpha: 0.12),
           ),
         ),
         child: Row(
@@ -353,7 +353,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Icon(
@@ -421,7 +421,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
     return Theme(
       data: Theme.of(context).copyWith(
         dividerColor: Colors.transparent,
-        splashColor: primaryColor.withOpacity(0.04),
+        splashColor: primaryColor.withValues(alpha: 0.04),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(
@@ -569,7 +569,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.10),
+                color: color.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -735,7 +735,7 @@ class _HelpSupportPageState extends State<HelpSupportPage> {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.025),
+            color: Colors.black.withValues(alpha: 0.025),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

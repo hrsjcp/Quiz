@@ -357,10 +357,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       });
                       if (dialogContext.mounted) Navigator.pop(dialogContext);
                     } catch (e) {
-                      if (mounted)
+                      if (mounted) {
                         _showError(
                           e.toString().replaceFirst('Exception: ', ''),
                         );
+                      }
                     } finally {
                       if (mounted) setState(() => _isVerifyingOtp = false);
                     }
@@ -514,7 +515,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         children: [
                           CircleAvatar(
                             radius: 31,
-                            backgroundColor: primary.withOpacity(.10),
+                            backgroundColor: primary.withValues(alpha: .10),
                             child: Icon(
                               Icons.person_outline,
                               size: 32,
@@ -656,7 +657,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           ),
                           const SizedBox(height: 5),
                           DropdownButtonFormField<int>(
-                            value: _selectedStandardId,
+                            initialValue: _selectedStandardId,
                             isExpanded: true,
                             decoration: InputDecoration(
                               prefixIcon: Icon(
@@ -736,7 +737,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     borderRadius: BorderRadius.circular(15),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withOpacity(.025),
+        color: Colors.black.withValues(alpha: .025),
         blurRadius: 8,
         offset: const Offset(0, 2),
       ),
@@ -807,9 +808,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(.06),
+        color: color.withValues(alpha: .06),
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: color.withOpacity(.18)),
+        border: Border.all(color: color.withValues(alpha: .18)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
