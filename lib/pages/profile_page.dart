@@ -971,18 +971,18 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       child: Column(
         children: [
-          _ProfileMenuItem(
-            icon: Icons.person_outline_rounded,
-            title: 'Edit Profile',
-            subtitle: 'Update your personal information',
-            iconColor: const Color(0xFF1769E0),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const EditProfilePage()),
-              );
-            },
-          ),
+          // _ProfileMenuItem(
+          //   icon: Icons.person_outline_rounded,
+          //   title: 'Edit Profile',
+          //   subtitle: 'Update your personal information',
+          //   iconColor: const Color(0xFF1769E0),
+          //   onTap: () {
+          //     Navigator.push(
+          //       context,
+          //       MaterialPageRoute(builder: (context) => const EditProfilePage()),
+          //     );
+          //   },
+          // ),
 
           _ProfileMenuItem(
             icon: Icons.notifications_none_rounded,

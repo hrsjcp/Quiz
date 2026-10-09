@@ -38,7 +38,7 @@ class _HomePageState extends State<HomePage> {
   // ================================================================
 
   static const String standardsApiUrl = '$baseUrl/standards.php';
-  static const String recentQuizzesApiUrl = '$baseUrl/recent-quizzes.php';
+  static const String recentQuizzesApiUrl = '$baseUrl/recent-test.php';
 
   // ================================================================
   // BANNER CAROUSEL

@@ -7,113 +7,53 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/api_constants.dart';
 
 class EditProfilePage extends StatefulWidget {
-  const EditProfilePage({
-    super.key,
-  });
+  const EditProfilePage({super.key});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  // ============================================================
-  // API
-  // ============================================================
+  static const String userInfoApiUrl = '${ApiConstants.baseUrl}/user-info.php';
+  static const String editUserProfileApiUrl =
+      '${ApiConstants.baseUrl}/update-user-profile.php';
 
-  static const String userInfoApiUrl =
-      '${ApiConstants.baseUrl}/user-info.php';
+  // Email OTP APIs.
+  static const String sendEmailOtpApiUrl =
+      '${ApiConstants.baseUrl}/email/send-email-otp.php';
 
-  static const String updateProfileApiUrl =
-      '${ApiConstants.baseUrl}/update-profile.php';
+  static const String verifyEmailApiUrl =
+      '${ApiConstants.baseUrl}/email/verify-email.php';
 
-  // ============================================================
-  // Controllers
-  // ============================================================
+  final _userIdController = TextEditingController();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _mobileController = TextEditingController();
+  final _otpController = TextEditingController();
 
-  final TextEditingController _userIdController =
-      TextEditingController();
-
-  final TextEditingController _nameController =
-      TextEditingController();
-
-  final TextEditingController _emailController =
-      TextEditingController();
-
-  final TextEditingController _mobileController =
-      TextEditingController();
-
-  // ============================================================
-  // State
-  // ============================================================
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _mobileFocus = FocusNode();
 
   bool _isLoading = true;
   bool _isSaving = false;
-
+  bool _isSendingOtp = false;
+  bool _isVerifyingOtp = false;
+  bool _emailVerified = false;
+  bool _otpSent = false;
+  String _originalEmail = '';
   String? _errorMessage;
+  String? _infoMessage;
+  int? _selectedStandardId = 1;
 
-  int? _selectedStandardId;
-
-  // Static standards for now.
-  // Later this can be loaded from standards.php.
-  final List<Map<String, dynamic>> _standards = [
-    {
-      'id': 1,
-      'name': 'Standard 1',
-    },
-    {
-      'id': 2,
-      'name': 'Standard 2',
-    },
-    {
-      'id': 3,
-      'name': 'Standard 3',
-    },
-    {
-      'id': 4,
-      'name': 'Standard 4',
-    },
-    {
-      'id': 5,
-      'name': 'Standard 5',
-    },
-    {
-      'id': 6,
-      'name': 'Standard 6',
-    },
-    {
-      'id': 7,
-      'name': 'Standard 7',
-    },
-    {
-      'id': 8,
-      'name': 'Standard 8',
-    },
-    {
-      'id': 9,
-      'name': 'Standard 9',
-    },
-    {
-      'id': 10,
-      'name': 'Standard 10',
-    },
-  ];
-
-  // ============================================================
-  // Focus Nodes
-  // ============================================================
-
-  final FocusNode _nameFocus = FocusNode();
-  final FocusNode _emailFocus = FocusNode();
-  final FocusNode _mobileFocus = FocusNode();
-
-  // ============================================================
-  // Lifecycle
-  // ============================================================
+  final List<Map<String, dynamic>> _standards = List.generate(
+    10,
+    (index) => {'id': index + 1, 'name': 'Standard ${index + 1}'},
+  );
 
   @override
   void initState() {
     super.initState();
-
     _loadUserProfile();
   }
 
@@ -123,542 +63,666 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _nameController.dispose();
     _emailController.dispose();
     _mobileController.dispose();
-
+    _otpController.dispose();
     _nameFocus.dispose();
     _emailFocus.dispose();
     _mobileFocus.dispose();
-
     super.dispose();
   }
 
-  // ============================================================
-  // Get Logged-In User ID
-  // ============================================================
-
   Future<String> _getLoggedInUserId() async {
-    final SharedPreferences prefs =
-        await SharedPreferences.getInstance();
-
-    final String userId =
-        prefs.getString('user_code') ??
-        prefs.getString('user_id') ??
-        '';
-
-    return userId.trim();
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getString('user_code') ?? prefs.getString('user_id') ?? '')
+        .trim();
   }
 
-  // ============================================================
-  // Load User Profile
-  // ============================================================
+  Future<Map<String, dynamic>> _postAction(Map<String, dynamic> body) async {
+    final response = await http
+        .post(
+          Uri.parse(editUserProfileApiUrl),
+          headers: const {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 20));
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('Invalid response received from server.');
+    }
+
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Invalid response received from server.');
+    }
+
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        decoded['success'] != true) {
+      throw Exception(
+        decoded['message']?.toString() ?? 'Request failed. Please try again.',
+      );
+    }
+    return decoded;
+  }
 
   Future<void> _loadUserProfile() async {
     try {
-      final String userId = await _getLoggedInUserId();
-
+      final userId = await _getLoggedInUserId();
       if (userId.isEmpty) {
-        throw Exception(
-          'User session not found. Please login again.',
-        );
+        throw Exception('User session not found. Please login again.');
       }
-
       _userIdController.text = userId;
 
-      final Uri url = Uri.parse(
+      final url = Uri.parse(
         userInfoApiUrl,
-      ).replace(
-        queryParameters: {
-          'user_id': userId,
-        },
-      );
-
-      final http.Response response = await http
-          .get(
-            url,
-            headers: const {
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(
-            const Duration(seconds: 15),
-          );
+      ).replace(queryParameters: {'user_id': userId});
+      final response = await http
+          .get(url, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
-        throw Exception(
-          'Unable to load profile information.',
-        );
+        throw Exception('Unable to load profile information.');
       }
-
-      final dynamic decoded =
-          jsonDecode(response.body);
-
+      final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) {
-        throw Exception(
-          'Invalid response received from server.',
-        );
+        throw Exception('Invalid response received from server.');
       }
+      final Map<String, dynamic> data = decoded['user'] is Map<String, dynamic>
+          ? decoded['user'] as Map<String, dynamic>
+          : decoded;
 
-      // ----------------------------------------------------------
-      // Handle common response structures
-      //
-      // Supports:
-      // {
-      //   "success": true,
-      //   "user": {...}
-      // }
-      //
-      // and:
-      //
-      // {
-      //   "user_id": "...",
-      //   "name": "...",
-      //   ...
-      // }
-      // ----------------------------------------------------------
-
-      Map<String, dynamic> data = decoded;
-
-      if (decoded['user'] is Map<String, dynamic>) {
-        data = decoded['user'];
-      }
-
-      final String name =
-          data['name']?.toString() ?? '';
-
-      final String email =
-          data['email']?.toString() ?? '';
-
-      final String mobile =
-          data['mobile']?.toString() ?? '';
-
-      final dynamic standardValue =
-          data['standard_id'];
-
-      int? standardId;
-
-      if (standardValue != null) {
-        standardId =
-            int.tryParse(standardValue.toString());
-      }
-
+      final email = data['email']?.toString() ?? '';
+      final standard = int.tryParse(data['standard_id']?.toString() ?? '1');
       if (!mounted) return;
-
       setState(() {
-        _nameController.text = name;
+        _nameController.text = data['name']?.toString() ?? '';
         _emailController.text = email;
-        _mobileController.text = mobile;
-        _selectedStandardId = standardId;
-        _isLoading = false;
-      });
-    } on FormatException {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage =
-            'Invalid response received from server.';
+        _originalEmail = email.trim().toLowerCase();
+        _mobileController.text = data['mobile']?.toString() ?? '';
+        _selectedStandardId = standard ?? 1;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
-        _errorMessage =
-            e.toString().replaceFirst(
-              'Exception: ',
-              '',
-            );
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
   }
 
-  // ============================================================
-  // Save Profile
-  // ============================================================
+  bool get _emailChanged =>
+      _emailController.text.trim().toLowerCase() != _originalEmail;
 
-  Future<void> _saveProfile() async {
+  bool _isValidEmail(String email) =>
+      RegExp(r'^[\w.\-+]+@[\w\-]+(\.[\w\-]+)+$').hasMatch(email);
+
+  bool _isValidMobile(String mobile) => RegExp(r'^[0-9]{10}$').hasMatch(mobile);
+
+  void _clearMessages() {
+    _errorMessage = null;
+    _infoMessage = null;
+  }
+
+  void _onEmailChanged(String value) {
+    final changed = value.trim().toLowerCase() != _originalEmail;
+    setState(() {
+      _clearMessages();
+      if (!changed) {
+        _emailVerified = false;
+        _otpSent = false;
+        _otpController.clear();
+      } else {
+        _emailVerified = false;
+        _otpSent = false;
+        _otpController.clear();
+      }
+    });
+  }
+
+  Future<void> _sendEmailOtp() async {
     FocusScope.of(context).unfocus();
-
-    setState(() {
-      _errorMessage = null;
-    });
-
-    // ----------------------------------------------------------
-    // Validate Name
-    // ----------------------------------------------------------
-
-    final String name =
-        _nameController.text.trim();
-
-    if (name.isEmpty) {
-      _showError(
-        'Please enter your name.',
-      );
-      _nameFocus.requestFocus();
-      return;
-    }
-
-    if (name.length < 2) {
-      _showError(
-        'Name must contain at least 2 characters.',
-      );
-      _nameFocus.requestFocus();
-      return;
-    }
-
-    // ----------------------------------------------------------
-    // Validate Email
-    // ----------------------------------------------------------
-
-    final String email =
-        _emailController.text.trim();
-
-    if (email.isEmpty) {
-      _showError(
-        'Please enter your email address.',
-      );
-      _emailFocus.requestFocus();
-      return;
-    }
-
+    final email = _emailController.text.trim();
     if (!_isValidEmail(email)) {
-      _showError(
-        'Please enter a valid email address.',
-      );
+      _showError('Please enter a valid email address first.');
       _emailFocus.requestFocus();
       return;
     }
-
-    // ----------------------------------------------------------
-    // Validate Mobile
-    // ----------------------------------------------------------
-
-    final String mobile =
-        _mobileController.text.trim();
-
-    if (mobile.isNotEmpty &&
-        !_isValidMobile(mobile)) {
-      _showError(
-        'Please enter a valid 10-digit mobile number.',
-      );
-      _mobileFocus.requestFocus();
+    if (email.toLowerCase() == _originalEmail) {
+      _showError('This is already your registered email address.');
       return;
     }
-
-    // ----------------------------------------------------------
-    // User ID
-    // ----------------------------------------------------------
-
-    final String userId =
-        _userIdController.text.trim();
-
-    if (userId.isEmpty) {
-      _showError(
-        'User ID not found. Please login again.',
-      );
-      return;
-    }
-
-    // ----------------------------------------------------------
-    // API Request
-    // ----------------------------------------------------------
 
     setState(() {
-      _isSaving = true;
+      _isSendingOtp = true;
+      _clearMessages();
     });
-
     try {
-      final Uri url =
-          Uri.parse(updateProfileApiUrl);
-
-      final Map<String, dynamic> requestBody = {
-        'user_id': userId,
-        'name': name,
-        'email': email,
-        'mobile': mobile.isEmpty ? null : mobile,
-        'standard_id': _selectedStandardId,
-      };
-
-      debugPrint(
-        'Update Profile Request: '
-        '${jsonEncode(requestBody)}',
-      );
-
-      final http.Response response = await http
-          .put(
-            url,
+      final response = await http
+          .post(
+            Uri.parse(sendEmailOtpApiUrl),
             headers: const {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
             },
-            body: jsonEncode(requestBody),
+            // send-email-otp.php expects only the email field.
+            body: jsonEncode({'email': email}),
           )
-          .timeout(
-            const Duration(seconds: 15),
-          );
+          .timeout(const Duration(seconds: 20));
 
-      debugPrint(
-        'Update Profile Status: '
-        '${response.statusCode}',
-      );
-
-      debugPrint(
-        'Update Profile Response: '
-        '${response.body}',
-      );
-
-      Map<String, dynamic> data = {};
-
+      dynamic decoded;
       try {
-        final dynamic decoded =
-            jsonDecode(response.body);
-
-        if (decoded is Map<String, dynamic>) {
-          data = decoded;
-        }
+        decoded = jsonDecode(response.body);
       } catch (_) {
-        // Invalid JSON.
-      }
-
-      if (!mounted) return;
-
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300 &&
-          data['success'] == true) {
-        await _showSuccessDialog(
-          data['message']?.toString() ??
-              'Profile updated successfully.',
+        throw Exception(
+          'Invalid response received from OTP sending server '
+          '(HTTP ${response.statusCode}).',
         );
-      } else {
-        setState(() {
-          _errorMessage =
-              data['message']?.toString() ??
-              'Unable to update profile.';
-        });
       }
-    } catch (e) {
-      if (!mounted) return;
 
-      setState(() {
-        _errorMessage =
-            'Unable to update profile. Please try again.';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSaving = false;
-        });
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('Invalid response received from OTP sending server.');
       }
+
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          decoded['success'] != true) {
+        final retryAfter = decoded['retry_after'];
+        final message =
+            decoded['message']?.toString() ??
+            'Unable to send verification code. Please try again.';
+        if (retryAfter != null) {
+          throw Exception('$message Try again in $retryAfter seconds.');
+        }
+        throw Exception(message);
+      }
+
+      final Map<String, dynamic> result = decoded;
+      if (!mounted) return;
+      setState(() {
+        _otpSent = true;
+        _emailVerified = false;
+        _infoMessage =
+            result['message']?.toString() ??
+            'Verification code sent to your new email address.';
+      });
+      if (mounted) _showOtpDialog();
+    } catch (e) {
+      _showError(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isSendingOtp = false);
     }
   }
 
-  // ============================================================
-  // Validation Helpers
-  // ============================================================
-
-  bool _isValidEmail(String email) {
-    return RegExp(
-      r'^[\w\.-]+@[\w\.-]+\.\w+$',
-    ).hasMatch(email);
-  }
-
-  bool _isValidMobile(String mobile) {
-    return RegExp(
-      r'^[0-9]{10}$',
-    ).hasMatch(mobile);
-  }
-
-  // ============================================================
-  // Error
-  // ============================================================
-
-  void _showError(String message) {
-    if (!mounted) return;
-
-    setState(() {
-      _errorMessage = message;
-    });
-  }
-
-  // ============================================================
-  // Success Dialog
-  // ============================================================
-
-  Future<void> _showSuccessDialog(
-    String message,
-  ) async {
+  Future<void> _showOtpDialog() async {
+    _otpController.clear();
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Verify New Email', style: TextStyle(fontSize: 17)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter the verification code sent to ${_emailController.text.trim()}.',
+              style: const TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _otpController,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: '6-digit code',
+                counterText: '',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isVerifyingOtp
+                ? null
+                : () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
           ),
-          contentPadding:
-              const EdgeInsets.fromLTRB(
-            22,
-            24,
-            22,
-            18,
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color:
-                      Colors.green.withOpacity(0.10),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: Colors.green,
-                  size: 36,
-                ),
-              ),
+          ElevatedButton(
+            onPressed: _isVerifyingOtp
+                ? null
+                : () async {
+                    final otp = _otpController.text.trim();
+                    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+                      _showError('Enter the 6-digit verification code.');
+                      return;
+                    }
+                    setState(() => _isVerifyingOtp = true);
+                    try {
+                      // verify-email.php expects email and otp, and returns
+                      // success/message at the top level.
+                      final response = await http
+                          .post(
+                            Uri.parse(verifyEmailApiUrl),
+                            headers: const {
+                              'Content-Type': 'application/json',
+                              'Accept': 'application/json',
+                            },
+                            body: jsonEncode({
+                              'email': _emailController.text.trim(),
+                              'otp': otp,
+                            }),
+                          )
+                          .timeout(const Duration(seconds: 20));
 
-              const SizedBox(height: 13),
+                      dynamic decoded;
+                      try {
+                        decoded = jsonDecode(response.body);
+                      } catch (_) {
+                        throw Exception(
+                          'Invalid response received from email verification server '
+                          '(HTTP ${response.statusCode}).',
+                        );
+                      }
 
-              const Text(
-                'Profile Updated',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+                      if (decoded is! Map<String, dynamic>) {
+                        throw Exception(
+                          'Invalid response received from email verification server.',
+                        );
+                      }
 
-              const SizedBox(height: 7),
+                      if (response.statusCode < 200 ||
+                          response.statusCode >= 300 ||
+                          decoded['success'] != true) {
+                        throw Exception(
+                          decoded['message']?.toString() ??
+                              'Unable to verify email. Please try again.',
+                        );
+                      }
 
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              SizedBox(
-                width: double.infinity,
-                height: 42,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-
-                    if (mounted) {
-                      Navigator.pop(
-                        context,
-                        true,
-                      );
+                      final Map<String, dynamic> result = decoded;
+                      if (!mounted) return;
+                      setState(() {
+                        _emailVerified = true;
+                        _otpSent = false;
+                        _errorMessage = null;
+                        _infoMessage =
+                            result['message']?.toString() ??
+                            'Email verified successfully.';
+                      });
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    } catch (e) {
+                      if (mounted)
+                        _showError(
+                          e.toString().replaceFirst('Exception: ', ''),
+                        );
+                    } finally {
+                      if (mounted) setState(() => _isVerifyingOtp = false);
                     }
                   },
-                  style:
-                      ElevatedButton.styleFrom(
-                    backgroundColor:
-                        Theme.of(context)
-                            .primaryColor,
-                    foregroundColor:
-                        Colors.white,
-                    elevation: 0,
-                    shape:
-                        RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Done',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            child: _isVerifyingOtp
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Verify'),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
-  // ============================================================
-  // Build
-  // ============================================================
+  Future<void> _saveProfile() async {
+    FocusScope.of(context).unfocus();
+    setState(_clearMessages);
+
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final mobile = _mobileController.text.trim();
+    final userId = _userIdController.text.trim();
+
+    if (name.length < 2) {
+      _showError('Name must contain at least 2 characters.');
+      _nameFocus.requestFocus();
+      return;
+    }
+    if (!_isValidEmail(email)) {
+      _showError('Please enter a valid email address.');
+      _emailFocus.requestFocus();
+      return;
+    }
+    if (mobile.isNotEmpty && !_isValidMobile(mobile)) {
+      _showError('Please enter a valid 10-digit mobile number.');
+      _mobileFocus.requestFocus();
+      return;
+    }
+    if (userId.isEmpty) {
+      _showError('User ID not found. Please login again.');
+      return;
+    }
+    if (_selectedStandardId == null) {
+      _showError('Please select a standard.');
+      return;
+    }
+    if (_emailChanged && !_emailVerified) {
+      _showError('Please verify your new email address before saving.');
+      _emailFocus.requestFocus();
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final result = await _postAction({
+        'action': 'update_profile',
+        'user_id': userId,
+        'name': name,
+        'email': email,
+        'mobile': mobile.isEmpty ? null : mobile,
+        'standard_id': _selectedStandardId ?? 1,
+      });
+      if (!mounted) return;
+      await _showSuccessDialog(
+        result['message']?.toString() ?? 'Profile updated successfully.',
+      );
+    } catch (e) {
+      _showError(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = message;
+      _infoMessage = null;
+    });
+  }
+
+  Future<void> _showSuccessDialog(String message) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.check_circle_outline_rounded,
+              color: Colors.green,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Profile Updated',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  if (mounted) Navigator.pop(context, true);
+                },
+                child: const Text('Done'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final Color primaryColor =
-        Theme.of(context).primaryColor;
-
+    final primary = Theme.of(context).primaryColor;
     return Scaffold(
-      backgroundColor:
-          const Color(0xFFF7F8FA),
-
+      backgroundColor: const Color(0xFFF7F8FA),
       appBar: AppBar(
-        elevation: 0,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        title: const Text('Edit Profile', style: TextStyle(fontSize: 17)),
         centerTitle: true,
-
-        title: const Text(
-          'Edit Profile',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        elevation: 0,
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
       ),
-
       body: _isLoading
-          ? const Center(
-              child: SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                ),
-              ),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               child: SingleChildScrollView(
-                padding:
-                    const EdgeInsets.fromLTRB(
-                  15,
-                  16,
-                  15,
-                  30,
-                ),
+                padding: const EdgeInsets.fromLTRB(15, 16, 15, 30),
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
                   children: [
-                    _buildProfileHeader(
-                      primaryColor,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: _cardDecoration(),
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 31,
+                            backgroundColor: primary.withOpacity(.10),
+                            child: Icon(
+                              Icons.person_outline,
+                              size: 32,
+                              color: primary,
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          const Text(
+                            'Edit Your Profile',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Update your personal information below.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-
-                    const SizedBox(height: 15),
-
+                    const SizedBox(height: 12),
                     if (_errorMessage != null)
-                      _buildErrorCard(),
-
-                    if (_errorMessage != null)
-                      const SizedBox(height: 12),
-
-                    _buildProfileForm(
-                      primaryColor,
+                      _messageCard(_errorMessage!, true),
+                    if (_infoMessage != null)
+                      _messageCard(_infoMessage!, false),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: _cardDecoration(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Personal Information',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          _textField(
+                            _userIdController,
+                            'User ID',
+                            'User ID',
+                            Icons.badge_outlined,
+                            enabled: false,
+                          ),
+                          const SizedBox(height: 12),
+                          _textField(
+                            _nameController,
+                            'Name',
+                            'Enter your name',
+                            Icons.person_outline,
+                            focusNode: _nameFocus,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: 12),
+                          _textField(
+                            _emailController,
+                            'Email',
+                            'Enter your email address',
+                            Icons.email_outlined,
+                            focusNode: _emailFocus,
+                            keyboardType: TextInputType.emailAddress,
+                            onChanged: _onEmailChanged,
+                          ),
+                          if (_emailChanged) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Icon(
+                                  _emailVerified
+                                      ? Icons.verified
+                                      : Icons.info_outline,
+                                  color: _emailVerified
+                                      ? Colors.green
+                                      : Colors.orange,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    _emailVerified
+                                        ? 'New email verified'
+                                        : 'Verify this new email before saving',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: _emailVerified
+                                          ? Colors.green
+                                          : Colors.orange.shade800,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: (_isSendingOtp || _emailVerified)
+                                      ? null
+                                      : _sendEmailOtp,
+                                  child: _isSendingOtp
+                                      ? const SizedBox(
+                                          width: 15,
+                                          height: 15,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Text(
+                                          _otpSent
+                                              ? 'Resend code'
+                                              : 'Verify email',
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          _textField(
+                            _mobileController,
+                            'Mobile Number',
+                            'Enter your mobile number',
+                            Icons.phone_outlined,
+                            focusNode: _mobileFocus,
+                            keyboardType: TextInputType.phone,
+                            maxLength: 10,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Standard',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          DropdownButtonFormField<int>(
+                            value: _selectedStandardId,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(
+                                Icons.school_outlined,
+                                color: primary,
+                                size: 20,
+                              ),
+                              filled: true,
+                              fillColor: const Color(0xFFF8F9FA),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 11,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                            ),
+                            items: _standards
+                                .map(
+                                  (s) => DropdownMenuItem<int>(
+                                    value: s['id'] as int,
+                                    child: Text(
+                                      s['name'].toString(),
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _selectedStandardId = value),
+                          ),
+                        ],
+                      ),
                     ),
-
                     const SizedBox(height: 15),
-
-                    _buildSaveButton(
-                      primaryColor,
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: _isSaving ? null : _saveProfile,
+                        icon: _isSaving
+                            ? const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined, size: 18),
+                        label: Text(
+                          _isSaving ? 'Saving...' : 'Save Changes',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -667,346 +731,29 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // ============================================================
-  // Profile Header
-  // ============================================================
-
-  Widget _buildProfileHeader(
-    Color primaryColor,
-  ) {
-    return Container(
-      width: double.infinity,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 18,
+  BoxDecoration _cardDecoration() => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(15),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withOpacity(.025),
+        blurRadius: 8,
+        offset: const Offset(0, 2),
       ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color:
-                Colors.black.withOpacity(0.025),
-            blurRadius: 8,
-            offset:
-                const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color:
-                  primaryColor.withOpacity(0.10),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.person_outline_rounded,
-              size: 32,
-              color: primaryColor,
-            ),
-          ),
+    ],
+  );
 
-          const SizedBox(height: 9),
-
-          const Text(
-            'Edit Your Profile',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight:
-                  FontWeight.w600,
-              color:
-                  Color(0xFF202124),
-            ),
-          ),
-
-          const SizedBox(height: 4),
-
-          Text(
-            'Update your personal information below.',
-            textAlign:
-                TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.5,
-              color:
-                  Colors.grey.shade600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // Profile Form
-  // ============================================================
-
-  Widget _buildProfileForm(
-    Color primaryColor,
-  ) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color:
-                Colors.black.withOpacity(0.025),
-            blurRadius: 8,
-            offset:
-                const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle(
-            icon: Icons.person_outline,
-            title: 'Personal Information',
-            primaryColor: primaryColor,
-          ),
-
-          const SizedBox(height: 14),
-
-          // ------------------------------------------------------
-          // User ID
-          // ------------------------------------------------------
-
-          _buildTextField(
-            controller:
-                _userIdController,
-            label: 'User ID',
-            hint: 'User ID',
-            icon:
-                Icons.badge_outlined,
-            enabled: false,
-          ),
-
-          const SizedBox(height: 12),
-
-          // ------------------------------------------------------
-          // Name
-          // ------------------------------------------------------
-
-          _buildTextField(
-            controller:
-                _nameController,
-            focusNode:
-                _nameFocus,
-            label: 'Name',
-            hint: 'Enter your name',
-            icon:
-                Icons.person_outline,
-            textInputAction:
-                TextInputAction.next,
-          ),
-
-          const SizedBox(height: 12),
-
-          // ------------------------------------------------------
-          // Email
-          // ------------------------------------------------------
-
-          _buildTextField(
-            controller:
-                _emailController,
-            focusNode:
-                _emailFocus,
-            label: 'Email',
-            hint: 'Enter your email address',
-            icon:
-                Icons.email_outlined,
-            keyboardType:
-                TextInputType.emailAddress,
-            textInputAction:
-                TextInputAction.next,
-          ),
-
-          const SizedBox(height: 12),
-
-          // ------------------------------------------------------
-          // Mobile
-          // ------------------------------------------------------
-
-          _buildTextField(
-            controller:
-                _mobileController,
-            focusNode:
-                _mobileFocus,
-            label: 'Mobile Number',
-            hint:
-                'Enter your mobile number',
-            icon:
-                Icons.phone_outlined,
-            keyboardType:
-                TextInputType.phone,
-            maxLength: 10,
-            textInputAction:
-                TextInputAction.done,
-          ),
-
-          const SizedBox(height: 12),
-
-          // ------------------------------------------------------
-          // Standard
-          // ------------------------------------------------------
-
-          _buildStandardDropdown(
-            primaryColor,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // Standard Dropdown
-  // ============================================================
-
-  Widget _buildStandardDropdown(
-    Color primaryColor,
-  ) {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Standard',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight:
-                FontWeight.w500,
-            color:
-                Colors.grey.shade700,
-          ),
-        ),
-
-        const SizedBox(height: 5),
-
-        DropdownButtonFormField<int>(
-          value:
-              _selectedStandardId,
-          isExpanded: true,
-
-          icon: Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 20,
-            color:
-                Colors.grey.shade600,
-          ),
-
-          decoration:
-              InputDecoration(
-            prefixIcon: Icon(
-              Icons.school_outlined,
-              size: 20,
-              color: primaryColor,
-            ),
-
-            filled: true,
-            fillColor:
-                const Color(0xFFF8F9FA),
-
-            contentPadding:
-                const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 11,
-            ),
-
-            border:
-                OutlineInputBorder(
-              borderRadius:
-                  BorderRadius.circular(11),
-              borderSide:
-                  BorderSide(
-                color:
-                    Colors.grey.shade300,
-              ),
-            ),
-
-            enabledBorder:
-                OutlineInputBorder(
-              borderRadius:
-                  BorderRadius.circular(11),
-              borderSide:
-                  BorderSide(
-                color:
-                    Colors.grey.shade300,
-              ),
-            ),
-
-            focusedBorder:
-                OutlineInputBorder(
-              borderRadius:
-                  BorderRadius.circular(11),
-              borderSide:
-                  BorderSide(
-                color: primaryColor,
-                width: 1.3,
-              ),
-            ),
-          ),
-
-          hint: const Text(
-            'Select Standard',
-            style: TextStyle(
-              fontSize: 12,
-            ),
-          ),
-
-          items: _standards
-              .map(
-                (standard) =>
-                    DropdownMenuItem<int>(
-                  value:
-                      standard['id'] as int,
-                  child: Text(
-                    standard['name']
-                        .toString(),
-                    style:
-                        const TextStyle(
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
-
-          onChanged: (value) {
-            setState(() {
-              _selectedStandardId =
-                  value;
-            });
-          },
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // Text Field
-  // ============================================================
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
+  Widget _textField(
+    TextEditingController controller,
+    String label,
+    String hint,
+    IconData icon, {
     FocusNode? focusNode,
     bool enabled = true,
     TextInputType? keyboardType,
     TextInputAction? textInputAction,
     int? maxLength,
+    ValueChanged<String>? onChanged,
   }) {
     return TextField(
       controller: controller,
@@ -1015,243 +762,71 @@ class _EditProfilePageState extends State<EditProfilePage> {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       maxLength: maxLength,
-
-      style: const TextStyle(
-        fontSize: 12.5,
-        color: Color(0xFF202124),
-      ),
-
+      onChanged: onChanged,
+      style: const TextStyle(fontSize: 12.5, color: Color(0xFF202124)),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-
-        labelStyle: TextStyle(
-          fontSize: 11,
-          color:
-              Colors.grey.shade700,
-        ),
-
-        hintStyle: TextStyle(
-          fontSize: 11.5,
-          color:
-              Colors.grey.shade400,
-        ),
-
-        prefixIcon: Icon(
-          icon,
-          size: 19,
-          color:
-              Theme.of(context)
-                  .primaryColor,
-        ),
-
+        labelStyle: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+        hintStyle: TextStyle(fontSize: 11.5, color: Colors.grey.shade400),
+        prefixIcon: Icon(icon, size: 19, color: Theme.of(context).primaryColor),
         filled: true,
-
-        fillColor: enabled
-            ? const Color(0xFFF8F9FA)
-            : Colors.grey.shade100,
-
+        fillColor: enabled ? const Color(0xFFF8F9FA) : Colors.grey.shade100,
         counterText: '',
-
-        contentPadding:
-            const EdgeInsets.symmetric(
+        contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 11,
         ),
-
-        border:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(11),
-          borderSide:
-              BorderSide(
-            color:
-                Colors.grey.shade300,
-          ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: Colors.grey.shade300),
         ),
-
-        enabledBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(11),
-          borderSide:
-              BorderSide(
-            color:
-                Colors.grey.shade300,
-          ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: Colors.grey.shade300),
         ),
-
-        focusedBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(11),
-          borderSide:
-              BorderSide(
-            color:
-                Theme.of(context)
-                    .primaryColor,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(
+            color: Theme.of(context).primaryColor,
             width: 1.3,
           ),
         ),
-
-        disabledBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(11),
-          borderSide:
-              BorderSide(
-            color:
-                Colors.grey.shade200,
-          ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: Colors.grey.shade200),
         ),
       ),
     );
   }
 
-  // ============================================================
-  // Section Title
-  // ============================================================
-
-  Widget _buildSectionTitle({
-    required IconData icon,
-    required String title,
-    required Color primaryColor,
-  }) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 19,
-          color: primaryColor,
-        ),
-
-        const SizedBox(width: 7),
-
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight:
-                FontWeight.w600,
-            color:
-                Color(0xFF202124),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // Error Card
-  // ============================================================
-
-  Widget _buildErrorCard() {
+  Widget _messageCard(String message, bool isError) {
+    final color = isError ? Colors.red : Colors.green;
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color:
-            Colors.red.withOpacity(0.06),
-        borderRadius:
-            BorderRadius.circular(11),
-        border: Border.all(
-          color:
-              Colors.red.withOpacity(0.15),
-        ),
+        color: color.withOpacity(.06),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: color.withOpacity(.18)),
       ),
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: Colors.red,
-            size: 19,
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            color: color,
+            size: 18,
           ),
-
           const SizedBox(width: 8),
-
           Expanded(
             child: Text(
-              _errorMessage ?? '',
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: Colors.red,
-                height: 1.35,
-              ),
+              message,
+              style: TextStyle(fontSize: 11.5, color: color, height: 1.35),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // Save Button
-  // ============================================================
-
-  Widget _buildSaveButton(
-    Color primaryColor,
-  ) {
-    return SizedBox(
-      width: double.infinity,
-      height: 46,
-      child: ElevatedButton(
-        onPressed:
-            _isSaving
-                ? null
-                : _saveProfile,
-
-        style:
-            ElevatedButton.styleFrom(
-          backgroundColor:
-              primaryColor,
-          foregroundColor:
-              Colors.white,
-          disabledBackgroundColor:
-              Colors.grey.shade300,
-          elevation: 0,
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(11),
-          ),
-        ),
-
-        child: _isSaving
-            ? const SizedBox(
-                width: 21,
-                height: 21,
-                child:
-                    CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color:
-                      Colors.white,
-                ),
-              )
-            : const Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.save_outlined,
-                    size: 19,
-                  ),
-                  SizedBox(width: 7),
-                  Text(
-                    'Save Changes',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight:
-                          FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
       ),
     );
   }

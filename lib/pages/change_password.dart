@@ -31,8 +31,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _mobileController = TextEditingController();
 
-  final TextEditingController _newPasswordController =
-      TextEditingController();
+  final TextEditingController _newPasswordController = TextEditingController();
 
   final TextEditingController _confirmPasswordController =
       TextEditingController();
@@ -178,8 +177,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           _userValidated = true;
           _errorMessage = null;
           _successMessage =
-              data['message']?.toString() ??
-              'User validated successfully.';
+              data['message']?.toString() ?? 'User validated successfully.';
         });
 
         // Move focus to password field.
@@ -202,8 +200,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       setState(() {
         _userValidated = false;
-        _errorMessage =
-            'Unable to connect to the server. Please try again.';
+        _errorMessage = 'Unable to connect to the server. Please try again.';
         _successMessage = null;
       });
     } on FormatException {
@@ -211,8 +208,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       setState(() {
         _userValidated = false;
-        _errorMessage =
-            'Invalid response received from the server.';
+        _errorMessage = 'Invalid response received from the server.';
         _successMessage = null;
       });
     } catch (e) {
@@ -220,8 +216,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       setState(() {
         _userValidated = false;
-        _errorMessage =
-            'Something went wrong. Please try again.';
+        _errorMessage = 'Something went wrong. Please try again.';
         _successMessage = null;
       });
     } finally {
@@ -270,9 +265,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
 
     if (newPassword.length < 8) {
-      _showError(
-        'Password must contain at least 8 characters.',
-      );
+      _showError('Password must contain at least 8 characters.');
       _newPasswordFocus.requestFocus();
       return;
     }
@@ -284,9 +277,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
 
     if (newPassword != confirmPassword) {
-      _showError(
-        'New Password and Re-enter Password do not match.',
-      );
+      _showError('New Password and Re-enter Password do not match.');
       _confirmPasswordFocus.requestFocus();
       return;
     }
@@ -334,8 +325,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       if (response.statusCode == 200 && data['success'] == true) {
         _showPasswordChangedDialog(
-          data['message']?.toString() ??
-              'Password changed successfully.',
+          data['message']?.toString() ?? 'Password changed successfully.',
         );
       } else {
         setState(() {
@@ -349,24 +339,21 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage =
-            'Unable to connect to the server. Please try again.';
+        _errorMessage = 'Unable to connect to the server. Please try again.';
         _successMessage = null;
       });
     } on FormatException {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage =
-            'Invalid response received from the server.';
+        _errorMessage = 'Invalid response received from the server.';
         _successMessage = null;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage =
-            'Something went wrong. Please try again.';
+        _errorMessage = 'Something went wrong. Please try again.';
         _successMessage = null;
       });
     } finally {
@@ -391,12 +378,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
-          contentPadding: const EdgeInsets.fromLTRB(
-            24,
-            28,
-            24,
-            20,
-          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -419,10 +401,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const Text(
                 'Password Changed',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 10),
@@ -431,7 +410,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                 message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   color: Colors.grey.shade700,
                   height: 1.4,
                 ),
@@ -461,10 +440,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   ),
                   child: const Text(
                     'Continue',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -480,9 +456,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   // ============================================================
 
   bool _isValidEmail(String email) {
-    return RegExp(
-      r'^[\w\.-]+@[\w\.-]+\.\w+$',
-    ).hasMatch(email);
+    return RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$').hasMatch(email);
   }
 
   bool _isValidMobile(String mobile) {
@@ -531,9 +505,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       appBar: AppBar(
         title: const Text(
           'Change Password',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         centerTitle: true,
         elevation: 0,
@@ -543,12 +515,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            24,
-            20,
-            32,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -561,16 +528,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(height: 18),
 
               if (_errorMessage != null)
-                _buildMessageCard(
-                  message: _errorMessage!,
-                  isError: true,
-                ),
+                _buildMessageCard(message: _errorMessage!, isError: true),
 
               if (_successMessage != null)
-                _buildMessageCard(
-                  message: _successMessage!,
-                  isError: false,
-                ),
+                _buildMessageCard(message: _successMessage!, isError: false),
 
               if (_userValidated) ...[
                 const SizedBox(height: 20),
@@ -596,9 +557,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .primaryColor
-                  .withOpacity(0.10),
+              color: Theme.of(context).primaryColor.withOpacity(0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -616,7 +575,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             'Change Your Password',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 23,
+              fontSize: 20,
               fontWeight: FontWeight.bold,
               color: Color(0xFF202124),
             ),
@@ -632,7 +591,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                 : 'Enter your registered details to verify your account.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               color: Colors.grey.shade600,
               height: 1.4,
             ),
@@ -673,10 +632,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(width: 9),
               const Text(
                 'Verify Your Account',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -742,14 +698,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed:
-                    _isValidating ? null : _validateUser,
+                onPressed: _isValidating ? null : _validateUser,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      Theme.of(context).primaryColor,
+                  backgroundColor: Theme.of(context).primaryColor,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor:
-                      Colors.grey.shade300,
+                  disabledBackgroundColor: Colors.grey.shade300,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -765,18 +718,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         ),
                       )
                     : const Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.verified_user_outlined,
-                            size: 20,
-                          ),
+                          Icon(Icons.verified_user_outlined, size: 20),
                           SizedBox(width: 8),
                           Text(
                             'Validate',
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -788,31 +737,22 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           if (_userValidated)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: Colors.green.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.green.withOpacity(0.20),
-                ),
+                border: Border.all(color: Colors.green.withOpacity(0.20)),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.check_circle,
-                    color: Colors.green,
-                    size: 21,
-                  ),
+                  const Icon(Icons.check_circle, color: Colors.green, size: 21),
                   const SizedBox(width: 9),
                   const Expanded(
                     child: Text(
                       'Account verified successfully.',
                       style: TextStyle(
                         color: Colors.green,
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -860,10 +800,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(width: 9),
               const Text(
                 'Create New Password',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -898,10 +835,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             padding: const EdgeInsets.only(left: 4),
             child: Text(
               'Password must contain at least 8 characters.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-              ),
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
             ),
           ),
 
@@ -918,8 +852,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             suffixIcon: IconButton(
               onPressed: () {
                 setState(() {
-                  _showConfirmPassword =
-                      !_showConfirmPassword;
+                  _showConfirmPassword = !_showConfirmPassword;
                 });
               },
               icon: Icon(
@@ -941,15 +874,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: _isChangingPassword
-                  ? null
-                  : _changePassword,
+              onPressed: _isChangingPassword ? null : _changePassword,
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    Theme.of(context).primaryColor,
+                backgroundColor: Theme.of(context).primaryColor,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor:
-                    Colors.grey.shade300,
+                disabledBackgroundColor: Colors.grey.shade300,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -965,18 +894,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ),
                     )
                   : const Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.lock_reset_rounded,
-                          size: 20,
-                        ),
+                        Icon(Icons.lock_reset_rounded, size: 20),
                         SizedBox(width: 8),
                         Text(
                           'Change Password',
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1019,39 +944,24 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
 
-      style: const TextStyle(
-        fontSize: 15,
-        color: Color(0xFF202124),
-      ),
+      style: const TextStyle(fontSize: 14, color: Color(0xFF202124)),
 
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
 
-        labelStyle: TextStyle(
-          color: Colors.grey.shade700,
-          fontSize: 14,
-        ),
+        labelStyle: TextStyle(color: Colors.grey.shade700, fontSize: 13),
 
-        hintStyle: TextStyle(
-          color: Colors.grey.shade400,
-          fontSize: 13,
-        ),
+        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
 
-        prefixIcon: Icon(
-          icon,
-          size: 21,
-          color: Theme.of(context).primaryColor,
-        ),
+        prefixIcon: Icon(icon, size: 21, color: Theme.of(context).primaryColor),
 
         suffixIcon: suffixIcon,
 
         counterText: '',
 
         filled: true,
-        fillColor: enabled
-            ? const Color(0xFFF8F9FA)
-            : Colors.grey.shade100,
+        fillColor: enabled ? const Color(0xFFF8F9FA) : Colors.grey.shade100,
 
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
@@ -1060,16 +970,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300),
         ),
 
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300),
         ),
 
         focusedBorder: OutlineInputBorder(
@@ -1082,9 +988,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade200,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade200),
         ),
       ),
     );
@@ -1094,37 +998,25 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   // Message Card
   // ============================================================
 
-  Widget _buildMessageCard({
-    required String message,
-    required bool isError,
-  }) {
-    final Color color =
-        isError ? Colors.red : Colors.green;
+  Widget _buildMessageCard({required String message, required bool isError}) {
+    final Color color = isError ? Colors.red : Colors.green;
 
-    final IconData icon =
-        isError ? Icons.error_outline : Icons.check_circle_outline;
+    final IconData icon = isError
+        ? Icons.error_outline
+        : Icons.check_circle_outline;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: color.withOpacity(0.07),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: color.withOpacity(0.20),
-        ),
+        border: Border.all(color: color.withOpacity(0.20)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            color: color,
-            size: 21,
-          ),
+          Icon(icon, color: color, size: 21),
 
           const SizedBox(width: 10),
 
@@ -1133,7 +1025,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               message,
               style: TextStyle(
                 color: color,
-                fontSize: 13.5,
+                fontSize: 12,
                 height: 1.35,
                 fontWeight: FontWeight.w500,
               ),
