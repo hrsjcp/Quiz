@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'subjects.dart';
 import '../utils/app_utils.dart';
 import '../utils/api_constants.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class StandardsPage extends StatefulWidget {
   const StandardsPage({super.key});
@@ -31,6 +32,7 @@ class _StandardsPageState extends State<StandardsPage> {
   // ================================================================
 
   final TextEditingController _searchController = TextEditingController();
+  static const secureStorage = FlutterSecureStorage();
 
   String searchQuery = '';
 
@@ -78,10 +80,21 @@ class _StandardsPageState extends State<StandardsPage> {
 
       debugPrint('Standards API URL: $url');
 
-      final response = await http.get(url);
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       debugPrint('Standards API Status: ${response.statusCode}');
-
       debugPrint('Standards API Response: ${response.body}');
 
       if (response.statusCode != 200) {

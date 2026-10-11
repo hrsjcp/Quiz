@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../utils/api_constants.dart';
 import 'register_page.dart';
@@ -20,6 +21,12 @@ class _LoginPageState extends State<LoginPage> {
   // ================================================================
 
   static const String baseUrl = ApiConstants.baseUrl;
+
+  // Secure storage for JWT access token.
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static const String _accessTokenKey = 'access_token';
+  static const String _tokenTypeKey = 'token_type';
+  static const String _tokenExpiresInKey = 'token_expires_in';
 
   // ================================================================
   // FORM
@@ -113,7 +120,7 @@ class _LoginPageState extends State<LoginPage> {
 
       debugPrint('Status Code: ${response.statusCode}');
 
-      debugPrint('Response: ${response.body}');
+      // Do not log the full response because it contains the JWT access token.
 
       // ------------------------------------------------------------
       // Parse JSON
@@ -219,6 +226,35 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _saveLoginSession(Map<String, dynamic> responseData) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    // Save the JWT access token securely.
+    final dynamic tokenData = responseData['token'];
+    if (tokenData is! Map<String, dynamic>) {
+      throw Exception('Login response does not contain a valid token.');
+    }
+
+    final String accessToken =
+        tokenData['access_token']?.toString().trim() ?? '';
+    if (accessToken.isEmpty) {
+      throw Exception('Login response does not contain an access token.');
+    }
+
+    await _secureStorage.write(key: _accessTokenKey, value: accessToken);
+
+    final String tokenType = tokenData['token_type']?.toString() ?? 'Bearer';
+    await _secureStorage.write(key: _tokenTypeKey, value: tokenType);
+
+    final dynamic expiresIn = tokenData['expires_in'];
+    if (expiresIn != null) {
+      await _secureStorage.write(
+        key: _tokenExpiresInKey,
+        value: expiresIn.toString(),
+      );
+    } else {
+      await _secureStorage.delete(key: _tokenExpiresInKey);
+    }
+
+    debugPrint('JWT access token saved securely.');
 
     // --------------------------------------------------------------
     // Get user object from API response
