@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../utils/api_constants.dart';
 import 'register_page.dart';
@@ -20,6 +21,13 @@ class _LoginPageState extends State<LoginPage> {
   // ================================================================
 
   static const String baseUrl = ApiConstants.baseUrl;
+
+  // Secure storage for JWT access token.
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static const String _accessTokenKey = 'access_token';
+  static const String _refreshTokenKey = 'refresh_token';
+  static const String _tokenTypeKey = 'token_type';
+  static const String _tokenExpiresInKey = 'token_expires_in';
 
   // ================================================================
   // FORM
@@ -113,7 +121,7 @@ class _LoginPageState extends State<LoginPage> {
 
       debugPrint('Status Code: ${response.statusCode}');
 
-      debugPrint('Response: ${response.body}');
+      // Do not log the full response because it contains the JWT access token.
 
       // ------------------------------------------------------------
       // Parse JSON
@@ -221,21 +229,80 @@ class _LoginPageState extends State<LoginPage> {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
     // --------------------------------------------------------------
+    // Get token object from login API response
+    // --------------------------------------------------------------
+
+    final dynamic tokenData = responseData['token'];
+
+    if (tokenData is! Map<String, dynamic>) {
+      throw Exception('Login response does not contain a valid token.');
+    }
+
+    // --------------------------------------------------------------
+    // Save access token securely
+    // --------------------------------------------------------------
+
+    final String accessToken =
+        tokenData['access_token']?.toString().trim() ?? '';
+
+    if (accessToken.isEmpty) {
+      throw Exception('Login response does not contain an access token.');
+    }
+
+    await _secureStorage.write(key: _accessTokenKey, value: accessToken);
+
+    // --------------------------------------------------------------
+    // Save refresh token securely
+    // --------------------------------------------------------------
+
+    final String refreshToken =
+        tokenData['refresh_token']?.toString().trim() ?? '';
+
+    if (refreshToken.isEmpty) {
+      throw Exception('Login response does not contain a refresh token.');
+    }
+
+    await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
+
+    // --------------------------------------------------------------
+    // Save token type
+    // --------------------------------------------------------------
+
+    final String tokenType = tokenData['token_type']?.toString() ?? 'Bearer';
+
+    await _secureStorage.write(key: _tokenTypeKey, value: tokenType);
+
+    // --------------------------------------------------------------
+    // Save access-token expiry duration
+    // --------------------------------------------------------------
+
+    final dynamic expiresIn = tokenData['expires_in'];
+
+    if (expiresIn != null) {
+      await _secureStorage.write(
+        key: _tokenExpiresInKey,
+        value: expiresIn.toString(),
+      );
+    } else {
+      await _secureStorage.delete(key: _tokenExpiresInKey);
+    }
+
+    // Optional: save refresh-token expiry duration.
+    final dynamic refreshExpiresIn = tokenData['refresh_expires_in'];
+
+    if (refreshExpiresIn != null) {
+      await _secureStorage.write(
+        key: 'refresh_token_expires_in',
+        value: refreshExpiresIn.toString(),
+      );
+    } else {
+      await _secureStorage.delete(key: 'refresh_token_expires_in');
+    }
+
+    debugPrint('Access token and refresh token saved securely.');
+
+    // --------------------------------------------------------------
     // Get user object from API response
-    //
-    // Expected API response structure:
-    //
-    // {
-    //   "success": true,
-    //   "message": "Login successful.",
-    //   "user": {
-    //      "id": 1,
-    //      "user_id": "USR0000001",
-    //      "name": "John",
-    //      "email": "john@example.com",
-    //      ...
-    //   }
-    // }
     // --------------------------------------------------------------
 
     final dynamic userData = responseData['user'];
@@ -247,15 +314,11 @@ class _LoginPageState extends State<LoginPage> {
     await prefs.setBool('is_logged_in', true);
 
     // --------------------------------------------------------------
-    // Save complete user object
+    // Save complete user object and commonly used fields
     // --------------------------------------------------------------
 
     if (userData is Map<String, dynamic>) {
       await prefs.setString('logged_in_user', jsonEncode(userData));
-
-      // ------------------------------------------------------------
-      // Save commonly used fields separately
-      // ------------------------------------------------------------
 
       if (userData['id'] != null) {
         await prefs.setString('user_id', userData['id'].toString());
@@ -302,9 +365,7 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     // --------------------------------------------------------------
-    // Also save complete API response
-    //
-    // This can be useful later if we need additional fields.
+    // Save complete API response
     // --------------------------------------------------------------
 
     await prefs.setString('login_response', jsonEncode(responseData));

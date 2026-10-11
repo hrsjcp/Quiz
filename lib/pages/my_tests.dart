@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../utils/api_constants.dart';
 import 'review_quiz.dart';
 import 'test_result.dart';
@@ -23,6 +23,7 @@ class _MyTestsPageState extends State<MyTestsPage> {
   String _selectedFilter = 'All';
 
   final TextEditingController _searchController = TextEditingController();
+  static const secureStorage = FlutterSecureStorage();
 
   String _searchQuery = '';
 
@@ -86,16 +87,19 @@ class _MyTestsPageState extends State<MyTestsPage> {
         return;
       }
 
-      final Uri url = Uri.parse(
-        '${ApiConstants.baseUrl}/test-attempts-details.php'
-        '?user_id=${Uri.encodeComponent(userId)}',
-      );
+      final Uri url = Uri.parse('${ApiConstants.baseUrl}/test-attempts-details.php');
 
       debugPrint('Get Test Attempts URL: $url');
 
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
       final response = await http.get(
         url,
-        headers: {'Accept': 'application/json'},
+        headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
       );
 
       debugPrint(

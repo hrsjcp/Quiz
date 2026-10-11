@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'chapters.dart';
 import '../utils/app_utils.dart';
 import '../utils/api_constants.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SubjectsPage extends StatefulWidget {
   final int standardId;
@@ -38,6 +39,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
   // ================================================================
 
   final TextEditingController _searchController = TextEditingController();
+  static const secureStorage = FlutterSecureStorage();
 
   String searchQuery = '';
 
@@ -101,7 +103,19 @@ class _SubjectsPageState extends State<SubjectsPage> {
 
       debugPrint('Subjects API URL: $url');
 
-      final response = await http.get(url);
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       debugPrint('Subjects API Status: ${response.statusCode}');
 

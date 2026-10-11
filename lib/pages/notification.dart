@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../utils/api_constants.dart';
 
@@ -19,8 +19,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _isLoading = true;
   bool _hasError = false;
   String _errorMessage = '';
-  String _userId = '';
   List<Map<String, dynamic>> _notifications = [];
+  static const secureStorage = FlutterSecureStorage();
 
   @override
   void initState() {
@@ -38,28 +38,25 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      _userId =
-          prefs.getString('user_code') ?? prefs.getString('user_id') ?? '';
+      final url = Uri.parse(
+        '$baseUrl/notifications.php',
+      );
 
-      if (_userId.trim().isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-          _hasError = true;
-          _errorMessage =
-              'Unable to identify your account. Please log in again.';
-        });
-        return;
+      debugPrint('Standards API URL: $url');
+
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
       }
 
-      final uri = Uri.parse(
-        '$baseUrl/notifications.php',
-      ).replace(queryParameters: {'user_id': _userId});
-
-      final response = await http
-          .get(uri, headers: const {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 20));
+      final response = await http.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       if (response.statusCode != 200) {
         throw Exception('Server returned status ${response.statusCode}.');

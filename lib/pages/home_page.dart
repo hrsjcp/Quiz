@@ -37,7 +37,7 @@ class _HomePageState extends State<HomePage> {
   // API
   // ================================================================
 
-  static const String standardsApiUrl = '$baseUrl/standards.php';
+  static const String standardsApiUrl = '$baseUrl/recent-standards.php';
   static const String recentQuizzesApiUrl = '$baseUrl/recent-test.php';
 
   // ================================================================
@@ -275,7 +275,7 @@ class _HomePageState extends State<HomePage> {
 
     try {
       final response = await http
-          .get(Uri.parse(standardsApiUrl))
+          .get(Uri.parse(standardsApiUrl), headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
@@ -317,7 +317,7 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
 
       setState(() {
-        standardsError = 'Unable to load standards. Please try again.';
+        standardsError = 'Unable to load standards. Please Login.';
         isLoadingStandards = false;
       });
     }
@@ -337,7 +337,7 @@ class _HomePageState extends State<HomePage> {
 
     try {
       final response = await http
-          .get(Uri.parse(recentQuizzesApiUrl))
+          .get(Uri.parse(recentQuizzesApiUrl), headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {

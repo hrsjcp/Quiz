@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../utils/api_constants.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -13,6 +14,7 @@ class ChangePasswordPage extends StatefulWidget {
 }
 
 class _ChangePasswordPageState extends State<ChangePasswordPage> {
+  static const secureStorage = FlutterSecureStorage();
   // ============================================================
   // API URLs
   // ============================================================
@@ -143,15 +145,21 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     try {
       final Uri url = Uri.parse(validateUserApiUrl);
 
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
       final http.Response response = await http
           .post(
             url,
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
             },
             body: jsonEncode({
-              'user_id': userId,
               'email': email,
               'mobile': mobile,
             }),
@@ -293,15 +301,21 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     try {
       final Uri url = Uri.parse(changePasswordApiUrl);
 
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
       final http.Response response = await http
           .post(
             url,
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
             },
             body: jsonEncode({
-              'user_id': _userIdController.text.trim(),
               'email': _emailController.text.trim(),
               'mobile': _mobileController.text.trim(),
               'new_password': newPassword,

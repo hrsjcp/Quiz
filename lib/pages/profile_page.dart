@@ -7,6 +7,7 @@ import 'package:quiz/pages/change_password.dart';
 import 'package:quiz/pages/help_support.dart';
 import 'package:quiz/pages/notification.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../utils/api_constants.dart';
 
@@ -45,6 +46,9 @@ class _ProfilePageState extends State<ProfilePage> {
   double _accuracy = 0.0;
   int _currentStreak = 0;
 
+  // Secure storage for JWT access token.
+  static const secureStorage = FlutterSecureStorage();
+
   @override
   void initState() {
     super.initState();
@@ -53,23 +57,18 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadUserInfo() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userCode =
-          prefs.getString('user_code') ?? prefs.getString('user_id') ?? '';
+      final token = await secureStorage.read(key: 'access_token');
 
-      if (userCode.isEmpty) {
-        if (!mounted) return;
-        setState(() => _isLoading = false);
-        return;
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
       }
 
-      final url = Uri.parse(
-        '$baseUrl/user-info.php?user_id=${Uri.encodeQueryComponent(userCode)}',
-      );
-
       final response = await http.get(
-        url,
-        headers: const {'Accept': 'application/json'},
+        Uri.parse('$baseUrl/user-info.php'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
       );
 
       final Map<String, dynamic> responseData =
@@ -93,7 +92,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
         if (!mounted) return;
         setState(() {
-          _userId = user['user_id']?.toString() ?? userCode;
+          _userId = user['user_id']?.toString() ?? '';
           _studentName = user['name']?.toString() ?? 'Student';
           _studentEmail = user['email']?.toString() ?? '';
           _standard =

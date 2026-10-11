@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'quiz_details.dart';
 import '../utils/api_constants.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class QuizzesPage extends StatefulWidget {
   final int chapterId;
@@ -47,6 +48,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
   String? errorMessage;
 
   final TextEditingController _searchController = TextEditingController();
+  static const secureStorage = FlutterSecureStorage();
 
   String searchText = '';
 
@@ -96,11 +98,23 @@ class _QuizzesPageState extends State<QuizzesPage> {
     });
 
     try {
-      final uri = Uri.parse(
+      final url = Uri.parse(
         '$baseUrl/quizzes.php?chapter_id=${widget.chapterId}',
       );
 
-      final response = await http.get(uri);
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       if (response.statusCode != 200) {
         throw Exception('Server returned status code ${response.statusCode}');

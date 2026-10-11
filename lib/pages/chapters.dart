@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'quizzes.dart';
 import '../utils/api_constants.dart';
@@ -46,6 +46,7 @@ class _ChaptersPageState extends State<ChaptersPage> {
   // ================================================================
 
   final TextEditingController _searchController = TextEditingController();
+  static const secureStorage = FlutterSecureStorage();
   String searchQuery = '';
 
   // ================================================================
@@ -110,24 +111,26 @@ class _ChaptersPageState extends State<ChaptersPage> {
     }
 
     try {
-      // Read the logged-in user's ID from SharedPreferences.
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? userId = prefs.getString('user_code');
 
-      if (userId == null || userId.trim().isEmpty) {
-        throw Exception('User not logged in. Please log in and try again.');
-      }
-
-      final uri = Uri.parse('$baseUrl/chapters.php').replace(
-        queryParameters: {
-          'subject_id': widget.subjectId.toString(),
-          'user_id': userId.trim(),
-        },
+      final url = Uri.parse('$baseUrl/chapters.php').replace(
+        queryParameters: {'subject_id': widget.subjectId.toString()},
       );
 
-      debugPrint('Chapters API URL: $uri');
+      debugPrint('Chapters API URL: $url');
 
-      final response = await http.get(uri);
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       debugPrint('Chapters API Status: ${response.statusCode}');
 

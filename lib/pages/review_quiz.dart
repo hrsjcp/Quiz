@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../utils/api_constants.dart';
 
 class ReviewTestPage extends StatefulWidget {
@@ -15,6 +15,7 @@ class ReviewTestPage extends StatefulWidget {
 }
 
 class _ReviewTestPageState extends State<ReviewTestPage> {
+  static const secureStorage = FlutterSecureStorage();
   // ================================================================
   // State
   // ================================================================
@@ -65,9 +66,15 @@ class _ReviewTestPageState extends State<ReviewTestPage> {
 
       debugPrint('Review Test URL: $uri');
 
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
       final response = await http.get(
         uri,
-        headers: {'Accept': 'application/json'},
+        headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
       );
 
       debugPrint(

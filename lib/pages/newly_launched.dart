@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../utils/api_constants.dart';
 import 'quiz_details.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class NewlyLaunchedPage extends StatefulWidget {
   const NewlyLaunchedPage({super.key});
@@ -15,6 +16,7 @@ class NewlyLaunchedPage extends StatefulWidget {
 
 class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
   static const String baseUrl = ApiConstants.baseUrl;
+  static const secureStorage = FlutterSecureStorage();
 
   // ================================================================
   // API URL
@@ -59,7 +61,19 @@ class _NewlyLaunchedPageState extends State<NewlyLaunchedPage> {
 
       debugPrint('Fetching newly launched quizzes: $apiUrl');
 
-      final response = await http.get(uri);
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
+      final response = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       debugPrint('API Status Code: ${response.statusCode}');
 

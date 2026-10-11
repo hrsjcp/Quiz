@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../utils/api_constants.dart';
 import 'test_result.dart';
 import '../utils/app_utils.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class StartedQuizPage extends StatefulWidget {
   final int quizId;
@@ -41,6 +42,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
   // ================================================================
 
   static const String baseUrl = ApiConstants.baseUrl;
+  static const secureStorage = FlutterSecureStorage();
 
   // ================================================================
   // QUESTIONS
@@ -93,7 +95,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
     });
 
     try {
-      final uri = Uri.parse(
+      final url = Uri.parse(
         '$baseUrl/questions.php'
         '?chapter_id=${widget.chapterId}'
         '&difficulty=${Uri.encodeQueryComponent(widget.difficulty.toLowerCase())}'
@@ -103,7 +105,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
       debugPrint('==============================================');
       debugPrint('Questions API Request');
       debugPrint('==============================================');
-      debugPrint('URL: $uri');
+      debugPrint('URL: $url');
       debugPrint('Quiz ID: ${widget.quizId}');
       debugPrint('Chapter ID: ${widget.chapterId}');
       debugPrint('Difficulty: ${widget.difficulty}');
@@ -111,9 +113,20 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
       debugPrint('Duration: ${widget.duration} minutes');
       debugPrint('==============================================');
 
-      final response = await http
-          .get(uri, headers: {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 15));
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 15));
+          
 
       debugPrint('Questions API Status: ${response.statusCode}');
       debugPrint('Questions API Response: ${response.body}');
@@ -730,6 +743,11 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
     };
 
     try {
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
       // -------------------------------------------------------------
       // Submit quiz to server
       // -------------------------------------------------------------
@@ -739,6 +757,7 @@ class _StartedQuizPageState extends State<StartedQuizPage> {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
             },
             body: jsonEncode(requestBody),
           )
