@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../utils/api_constants.dart';
 import 'started_quiz.dart';
@@ -47,6 +47,7 @@ class QuizDetailsPage extends StatefulWidget {
 class _QuizDetailsPageState extends State<QuizDetailsPage> {
   bool _instructionsRead = false;
   bool _isStartingQuiz = false;
+  static const secureStorage = FlutterSecureStorage();
 
   Color _getDifficultyColor() {
     switch (widget.difficulty) {
@@ -65,29 +66,15 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
   }
 
   Future<void> _startQuiz() async {
-    // Make sure the user is logged in
-    final prefs = await SharedPreferences.getInstance();
-
-    final userId = prefs.getString('user_code');
-
-    if (userId == null || userId.isEmpty) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please login before starting the quiz.')),
-      );
-
-      return;
-    }
 
     setState(() {
       _isStartingQuiz = true;
     });
 
     try {
-      final url = '${ApiConstants.baseUrl}/start-quiz.php';
+      final url = Uri.parse('${ApiConstants.baseUrl}/start-quiz.php');
 
-      final requestBody = {'user_id': userId, 'quiz_id': widget.quizId};
+      final requestBody = {'quiz_id': widget.quizId};
 
       debugPrint('----------------------------------------');
       debugPrint('START QUIZ API');
@@ -95,11 +82,18 @@ class _QuizDetailsPageState extends State<QuizDetailsPage> {
       debugPrint('Request Body: ${jsonEncode(requestBody)}');
       debugPrint('----------------------------------------');
 
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
       final response = await http.post(
-        Uri.parse(url),
+        url,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
         },
         body: jsonEncode(requestBody),
       );

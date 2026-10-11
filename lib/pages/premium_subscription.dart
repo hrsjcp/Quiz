@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../utils/api_constants.dart';
 
 class PremiumSubscriptionPage extends StatefulWidget {
@@ -15,6 +15,7 @@ class PremiumSubscriptionPage extends StatefulWidget {
 }
 
 class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
+  static const secureStorage = FlutterSecureStorage();
   // ============================================================
   // COLORS
   // ============================================================
@@ -137,11 +138,18 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
 
       debugPrint('Premium Status: ${activate ? 1 : 0}');
 
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
+
       final response = await http.post(
         url,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
         },
         body: jsonEncode({'user_id': _userId, 'is_premium': activate ? 1 : 0}),
       );

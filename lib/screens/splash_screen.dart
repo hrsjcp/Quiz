@@ -1,5 +1,10 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/api_constants.dart';
 import 'info_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -89,12 +94,30 @@ class _SplashScreenState extends State<SplashScreen>
 
     _backgroundController.repeat(reverse: true);
 
-    // Go to Info Screen
+    // Check the saved login session and refresh tokens before continuing.
     _openInfoScreen();
   }
 
+  static const String _updateAccessTokenUrl =
+      '${ApiConstants.baseUrl}/update-access-token.php';
+
+  static const String _accessTokenKey = 'access_token';
+  static const String _refreshTokenKey = 'refresh_token';
+
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
+
   Future<void> _openInfoScreen() async {
-    await Future.delayed(const Duration(milliseconds: 2600));
+    // Keep the splash visible for a minimum duration while session check runs.
+    final startedAt = DateTime.now();
+
+    await _refreshSavedSession();
+
+    final elapsed = DateTime.now().difference(startedAt);
+    const minimumSplashDuration = Duration(milliseconds: 2600);
+
+    if (elapsed < minimumSplashDuration) {
+      await Future.delayed(minimumSplashDuration - elapsed);
+    }
 
     if (!mounted) return;
 
@@ -110,6 +133,137 @@ class _SplashScreenState extends State<SplashScreen>
         transitionDuration: const Duration(milliseconds: 500),
       ),
     );
+  }
+
+  Future<void> _refreshSavedSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final isLoggedIn = prefs.getBool('is_logged_in') ?? false;
+
+      // Guest users do not need token refresh.
+      if (!isLoggedIn) return;
+
+      final userId = (prefs.getString('user_code') ?? '').trim();
+      final refreshToken =
+          (await _secureStorage.read(key: _refreshTokenKey) ?? '').trim();
+
+      // An incomplete session cannot be refreshed.
+      if (userId.isEmpty || refreshToken.isEmpty) {
+        await _clearSavedSession(prefs);
+        return;
+      }
+
+      final response = await http
+          .post(
+            Uri.parse(_updateAccessTokenUrl),
+            headers: const {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              'user_id': userId,
+              'refresh_token': refreshToken,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      Map<String, dynamic> responseData;
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Unexpected response format.');
+        }
+        responseData = decoded;
+      } on FormatException {
+        // Keep saved credentials on server/network response format errors.
+        debugPrint('Token refresh returned invalid JSON.');
+        return;
+      }
+debugPrint('Token refresh response: ${response.body}');
+      if (response.statusCode == 200 && responseData['success'] == true) {
+        final tokenData = responseData['token'];
+
+        if (tokenData is! Map<String, dynamic>) {
+          debugPrint('Token refresh response is missing token details.');
+          return;
+        }
+
+        final accessToken = (tokenData['access_token'] ?? '').toString().trim();
+        final newRefreshToken = (tokenData['refresh_token'] ?? '')
+            .toString()
+            .trim();
+
+        // Do not overwrite valid stored tokens with empty values.
+        if (accessToken.isEmpty || newRefreshToken.isEmpty) {
+          debugPrint('Token refresh response contains an empty token.');
+          return;
+        }
+
+        // Store both tokens securely. The refresh token rotates on success.
+        await _secureStorage.write(key: _accessTokenKey, value: accessToken);
+        await _secureStorage.write(
+          key: _refreshTokenKey,
+          value: newRefreshToken,
+        );
+
+        // Save useful expiry metadata, if returned by the API.
+        final accessExpiresIn = tokenData['expires_in'];
+        if (accessExpiresIn is num) {
+          await prefs.setInt(
+            'access_token_expires_in',
+            accessExpiresIn.toInt(),
+          );
+        }
+
+        final refreshExpiresIn = tokenData['refresh_expires_in'];
+        if (refreshExpiresIn is num) {
+          await prefs.setInt(
+            'refresh_token_expires_in',
+            refreshExpiresIn.toInt(),
+          );
+        }
+
+        debugPrint('Saved login session tokens refreshed successfully.');
+        return;
+      }
+
+      // Invalid/expired/revoked refresh token or inactive account:
+      // clear session and let the app continue as logged out.
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await _clearSavedSession(prefs);
+        debugPrint('Saved session expired or is no longer valid.');
+        return;
+      }
+
+      // For server errors, keep the stored tokens so a temporary outage
+      // does not unnecessarily log the user out.
+      debugPrint(
+        'Token refresh failed: HTTP ${response.statusCode}. '
+        '${responseData['message'] ?? ''}',
+      );
+    } on Exception catch (e) {
+      // Network errors/timeouts should not automatically log out the user.
+      debugPrint('Could not refresh saved session: $e');
+    }
+  }
+
+  Future<void> _clearSavedSession(SharedPreferences prefs) async {
+    await _secureStorage.delete(key: _accessTokenKey);
+    await _secureStorage.delete(key: _refreshTokenKey);
+
+    await prefs.setBool('is_logged_in', false);
+    await prefs.remove('logged_in_user');
+    await prefs.remove('login_response');
+    await prefs.remove('user_id');
+    await prefs.remove('user_code');
+    await prefs.remove('user_name');
+    await prefs.remove('user_email');
+    await prefs.remove('user_mobile');
+    await prefs.remove('standard_id');
+    await prefs.remove('is_premium');
+    await prefs.remove('profile_image');
+    await prefs.remove('access_token_expires_in');
+    await prefs.remove('refresh_token_expires_in');
   }
 
   @override

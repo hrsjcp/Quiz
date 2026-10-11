@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../utils/api_constants.dart';
 
 class StartDailyChallengePage extends StatefulWidget {
@@ -29,6 +29,7 @@ class StartDailyChallengePage extends StatefulWidget {
 }
 
 class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
+  static const secureStorage = FlutterSecureStorage();
   // ===========================================================================
   // COLORS
   // ===========================================================================
@@ -319,14 +320,12 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
     required int correct,
     required int timeTaken,
   }) async {
-    final String userId = await _getLoggedInUserId();
 
     // Use the phone's local time for both the challenge date and
     // submitted_at. The API converts this ISO-8601 value to MySQL DATETIME.
     final DateTime submittedAt = DateTime.now().toLocal();
 
     final Map<String, dynamic> requestBody = {
-      'user_id': userId,
       'challenge_id': widget.challengeId,
       'challenge_date': _formatChallengeDate(submittedAt),
       'total_questions': _questions.length,
@@ -345,13 +344,19 @@ class _StartDailyChallengePageState extends State<StartDailyChallengePage> {
 
     late final http.Response response;
 
+    final token = await secureStorage.read(key: 'access_token');
+    if (token == null || token.isEmpty) {
+      throw Exception('Please login to continue.');
+    }
+
     try {
       response = await http
           .post(
             url,
-            headers: const {
+            headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
             },
             body: jsonEncode(requestBody),
           )

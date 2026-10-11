@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../utils/api_constants.dart';
 import 'start_daily_challenge.dart';
 
@@ -16,6 +16,7 @@ class DailyChallengePage extends StatefulWidget {
 }
 
 class _DailyChallengePageState extends State<DailyChallengePage> {
+  static const secureStorage = FlutterSecureStorage();
   // ===========================================================================
   // COLORS
   // ===========================================================================
@@ -148,11 +149,17 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
       final String userId = await _getLoggedInUserId();
 
       final Uri url = Uri.parse(
-        dailyChallengeApiUrl,
-      ).replace(queryParameters: <String, String>{'user_id': userId});
+        dailyChallengeApiUrl
+      );
+
+      final token = await secureStorage.read(key: 'access_token');
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Please login to continue.');
+      }
 
       final response = await http
-          .get(url, headers: {'Accept': 'application/json'})
+          .get(url, headers: {'Accept': 'application/json', 'Authorization': 'Bearer $token'})
           .timeout(const Duration(seconds: 15));
 
       debugPrint('Daily Challenge - Status: ${response.statusCode}');
